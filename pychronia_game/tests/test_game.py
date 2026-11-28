@@ -300,7 +300,7 @@ class TestUtilities(BaseGameTestCase):
         parts = publish_parts(
             source=smart_str("""title\n=======\n\naaa\n"""),
             # lone title would become document title by default - we prevent it
-            writer_name="html4css1",
+            writer="html4css1",
             settings_overrides=docutils_settings,
         )
         assert parts["fragment"] == '<div class="section" id="title">\n<h3>title</h3>\n<p>aaa</p>\n</div>\n'
