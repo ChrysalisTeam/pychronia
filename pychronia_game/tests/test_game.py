@@ -1,3 +1,4 @@
+import pytest
 import json
 import random
 from textwrap import dedent
@@ -1005,6 +1006,7 @@ class TestUtilities(BaseGameTestCase):
 
 
 class TestThrowawayDatabasesGuard(unittest.TestCase):
+    @pytest.mark.filterwarnings("ignore:Overriding setting DATABASES:UserWarning")  # deliberate here
     def test_guard(self):
         from pychronia_game.tests._safety import ensure_throwaway_databases, get_non_throwaway_databases
 
