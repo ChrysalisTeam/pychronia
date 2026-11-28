@@ -9,21 +9,13 @@ Each entry: title, severity, confidence (CONFIRMED = verified by reading the cod
 file:line, description, failure scenario, suggested fix.
 
 INDEX BY SEVERITY
-(C = code bugs, T = FR<->EN translation, D = code <-> scenario data. T7 and D8 only point to C11 and T5.)
-Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 0 | MINOR 17 | TRIVIAL 10 (27 entries, several TRIVIAL ones group many small items)
+(C = code bugs, T = FR<->EN translation, D = code <-> scenario data. D8 only points to T5.)
+Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 0 | MINOR 8 | TRIVIAL 3 (11 entries, several TRIVIAL ones group many small items)
 
 CRITICAL
   (none found)
 
 MINOR
-  C1  CHARACTERS_IDENTITIES CSV export crashes (None identity, latin-1 encoding)
-  C5  Players can toggle is_ignored on GM message templates (and probe template ids)
-  C11 personal_folder/encrypted_folder assign user.add_message instead of calling it
-  C12 Two players with the same password break check_database_coherence (GM DB edits refused)
-  C13 Anonymous, unthrottled bug_report_treatment mails the ADMINS
-  T2  "Made of gems" label translated at import time (always English)
-  T3  "Unknown dispatched/queued message id" formatted before _() (never translated)
-  T4  GM note on automated ability replies stored in the triggering user's UI language
   T5  Hardcoded French in runic_translation_open / enigma_runes_* / view_hidden_clue templates
   T6  Untranslated UI strings (chat "Loading...", chess white/black, 3D viewer, iframe fallback)
   D1  Wiretapping: fixture "max_wiretapping_targets: 1" never used, everyone starts with 0 slots
@@ -35,11 +27,6 @@ MINOR
   D7  House report gamemaster_hints are never displayed
 
 TRIVIAL
-  C2  GM can't clear real-life identity/email
-  C3  DATABASE_OPERATIONS returns Http404 instead of raising it
-  C9  begin_transaction_with_autoreconnect bare raise -> RuntimeError
-  C14 Live debug prints (abstract_game_view.py:383 on every request, datamanager_modules.py:2327)
-  C15 ajax_set_dispatched_message_state_flags has no visibility check (flags + id oracle)
   T8  FR meaning drift (Décoder l'archive, Temps, espionneur, décade, jachère, ...)
   T9  FR typos (n'êtes, destinataire, transfert, en tant que, ...)
   T10 Source-side text issues (EN typo, "0/1" visibility, trans in JS without escapejs)
@@ -50,106 +37,6 @@ TRIVIAL
 CODE BUGS
 ====================================================================================================
 
---- BUG C1: GM "Character Identities" CSV export always crashes (None real-life identity, latin-1 encoding)
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/views/admin_views/__init__.py:233-236 (CHARACTERS_IDENTITIES); datamanager_modules.py:524
-Description: lines = [";".join([K, V["official_name"], V["real_life_identity"]]) ...]. real_life_identity is
-  setdefault()'ed to None at load time (datamanager_modules.py:524) and no Auction fixture sets it, and the GM form
-  stores None for a blank field. str.join() on None raises TypeError. Even when all identities are filled, the body is
-  .encode("latin-1"), which raises UnicodeEncodeError for any non latin-1 character (e.g. "œ", curly quotes).
-Failure scenario: GM opens /<game>/<master>/CHARACTERS_IDENTITIES/ -> HTTP 500 (TypeError: sequence item 2: expected
-  str instance, NoneType found).
-Fix: use (V["real_life_identity"] or "") and encode as "utf-8-sig" (BOM, opens fine in Excel).
-
---- BUG C2: GM can never clear a character's real-life identity or email
-Severity: TRIVIAL | Confidence: CONFIRMED
-Where: pychronia_game/views/admin_views/__init__.py:86-87 + datamanager_modules.py:686, 690
-Description: the view turns a blank field into None (".strip() or None"), and update_real_life_data() only updates
-  when the value "is not None", so emptying the field is silently ignored.
-Failure scenario: GM erases a wrong real-life email in Manage Characters -> "Characters were properly updated." but
-  the old address stays (and keeps being listed in characters_emails).
-Fix: pass "" for blank fields and treat "" as "clear" in update_real_life_data().
-
---- BUG C3: DATABASE_OPERATIONS returns an Http404 instance instead of raising it
-Severity: TRIVIAL | Confidence: CONFIRMED
-Where: pychronia_game/views/admin_views/__init__.py:258-259
-Description: "except Exception as e: return Http404(...)" returns an exception object as the view response; Django
-  then fails with "The view didn't return an HttpResponse object" (only reachable when DEBUG=True, master only).
-Fix: "raise Http404(...)" (or return HttpResponse(..., status=500)).
-
---- BUG C5: any player can toggle "is_ignored" on the game master's message templates (ajax endpoint attached to a player view)
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/views/messaging_views.py:614-630 (ajax_set_message_template_state_flags, attach_to=standard_conversations)
-  + datamanager_modules.py:2583-2587 (set_template_state_flags: no is_master() check, always_writable=True)
-Description: the view inherits the access rights of standard_conversations (UserAccess.authenticated, no global
-  permission), so any logged-in character may call it; the datamanager method doesn't check for the master either.
-  The response also tells whether a template id exists ("OK" vs HTTP 400), i.e. an oracle on GM template ids.
-Failure scenario: a player POSTs tpl_id=<template id>&is_ignored=1 to /<game>/<player>/messages/ajax_set_message_template_state_flags/
-  -> the GM's template is flagged "ignored" in the templates page (and can be un-ignored back), with no trace.
-Fix: register it with access=UserAccess.master (e.g. attach_to=messages_templates) and assert self.is_master() in
-  set_template_state_flags().
-
---- BUG C9: begin_transaction_with_autoreconnect() masks the DB error with "RuntimeError: No active exception to reraise"
-Severity: TRIVIAL | Confidence: CONFIRMED
-Where: pychronia_game/datamanager/datamanager_tools.py:15-21
-Description: the bare "raise" sits in the for/else clause, after the except block has ended, so in Python 3 there is no
-  exception to re-raise once the 10 attempts failed.
-Fix: keep the last exception in a variable and raise it.
-
-
---- BUG C11: personal_folder / encrypted_folder assign to user.add_message instead of calling it
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/views/info_views.py:378 and :444
-Description: `user.add_message = _("You currently don't have any files in your personal folder.")` (and
-  "No files were found in the folder.") replaces the method with a string on the request's user object instead
-  of queuing a message.
-Failure scenario: a player with an empty personal folder (or an empty decrypted archive) sees a blank page with no
-  explanation. Any later add_message() call on the same user object during that request (template tags,
-  context processors, middleware) would raise "TypeError: 'str' object is not callable".
-Fix: user.add_message(_("...")).
-
---- BUG C12: Two players choosing the same password makes the whole instance fail its coherence check (GM DB edits blocked)
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/datamanager/datamanager_modules.py:826-828 (check_no_duplicates on passwords),
-       :1158-1168 (process_password_change_attempt), datamanager_core.py:340-358 (DB replacement re-checks coherence),
-       scripts/check_global_sanity.py:15
-Description: _check_database_coherence asserts that all character passwords are distinct, but
-  process_password_change_attempt never checks for collisions. Players pick their own passwords, so they
-  can easily collide (e.g. "1234", "password", or the name of the game).
-Failure scenario: two players set "pangea" as their password. From then on the GM's raw DB edit
-  (load from string/tree -> check_database_coherence) is refused with a UsageError on an unrelated edit, and
-  check_global_sanity reports the instance as broken. The GM can only fix it by changing a player's password by hand.
-Fix: drop the uniqueness assertion (logins are per username), or reject a colliding password at change time.
-
---- BUG C13: bug_report_treatment lets anonymous visitors send unlimited, unbounded e-mails to the ADMINS
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/views/__init__.py:214-242
-Description: The view is access=UserAccess.anonymous, requires_global_permission=False. It puts POST
-  report_data/location (no size limit) into mail_admins() on every call, with no rate limit or captcha.
-Failure scenario: a script that fetches a CSRF token from any public game page and loops on the POST floods the
-  admin mailbox (and the SMTP quota of the host). Each mail also lands in the WARNING log with the full payload.
-Fix: require an authenticated game user (or throttle by session/IP) and truncate report_data/location.
-
---- BUG C14: Leftover debug prints on hot paths
-Severity: TRIVIAL | Confidence: CONFIRMED
-Where: pychronia_game/datamanager/abstract_game_view.py:383 (print(">>>> CHECKING STANDARD ACCESS FOR", ...) on
-       every game view request), datamanager_modules.py:2327 (_preprocess_new_item, on every GM table item submit)
-       (The other print() calls found by grep sit in dead string blocks or under `if False`.)
-Description: The two live prints write to stdout in production, one of them on every request (log noise).
-  Some WSGI setups also treat stdout writes as errors.
-Fix: remove them or turn them into logger.debug calls.
-
---- BUG C15: ajax_set_dispatched_message_state_flags works on messages the user cannot see
-Severity: TRIVIAL | Confidence: CONFIRMED
-Where: pychronia_game/views/messaging_views.py:621-638, datamanager_modules.py:2897-2912 ("we don't care about whether
-       user had the right to view msg or not")
-Description: Any player can add or remove his username in the boolean flag lists (EMAIL_BOOLEAN_FIELDS_FOR_USERS)
-  of any dispatched message. An unknown id raises while a known one returns "OK", so the endpoint is also an
-  existence oracle for message ids. This adds little on top of the known view_single_message leak (playtest
-  #3), but it survives a fix that only touches view_single_message.
-Fix: check username in msg["visible_by"] (or is_master) in _set_dispatched_message_state_flags.
-
-
 ==============================================================================
 FR<->EN TRANSLATION ISSUES
 ==============================================================================
@@ -159,32 +46,6 @@ pychronia_common (33 entries) and pychronia_cms (34 entries) catalogs are clean 
 only belong to dead ___* code. So the problems are mostly on the code side.
 (Method: polib-free parse, GNU gettext 0.26, Django templatize + xgettext with the ignore rules of
 bin/generate_i18n_files.sh. Spot-checked by hand: T1, T2, T3, T4, T5 and the typos in T9.)
-
-T2. Form label translated at import time (frozen in English)
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/views/admin_views/game_items_management_mod.py:18
-Description: `is_gem = forms.BooleanField(label=_("Made of gems"), ...)` runs gettext in a class body, at import
-  time, in LANGUAGE_CODE. The neighbouring fields use gettext_lazy. This is the only import-time _() in live code.
-Failure scenario: a FR GM sees "Made of gems" in the items management form.
-Fix: gettext_lazy("Made of gems").
-
-T3. String formatted before translation, never matches the catalog
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/datamanager/datamanager_modules.py:2231 and :2239
-Description: `_("Unknown dispatched message id '%s'" % msg_id)` (and the queued variant) builds the msgid with the id
-  inside, so the lookup always fails. Users reach it through the compose form's transferred_msg check (messaging_views.py:237).
-Failure scenario: a FR player gets the English error.
-Fix: `_("Unknown dispatched message id '%s'") % msg_id` (same for queued).
-
-T4. GM note of automated ability replies stored in the triggering user's UI language
-Severity: MINOR | Confidence: CONFIRMED
-Where: pychronia_game/datamanager/abstract_ability.py:281-284
-Description: The note "*Below is the output of the automated ability processing, for recipient ...*" is translated
-  outside game_language_override(), although it is stored permanently in the message (callers only wrap
-  subject/body, e.g. house_reports_mod.py:58 vs :73).
-Failure scenario: on a FR instance, a player whose UI is set to EN triggers an ability, and the GM's queued message
-  carries an English note (and the reverse on an EN instance).
-Fix: wrap that _() call in `with self.datamanager.game_language_override():`.
 
 T5. Hardcoded French in puzzle/ability templates (EN instances see French)
 Severity: MINOR | Confidence: CONFIRMED
@@ -202,8 +63,6 @@ Where: templates/auction/chatroom.html:30 ("Loading..."); templates/abilities/ch
        "black" options); templates/utilities/item_3d_viewer.html:8 and :332 ("3D Viewer", "loading images - please wait");
        templates/auction/items_slideshow.html:86 (iframe fallback; po:1733 already has a near-identical msgid)
 Fix: wrap them in {% trans %}, reusing the existing msgid for the iframe fallback.
-
-T7. (= C11) user.add_message assignment at info_views.py:378/:444: the two translated messages are never shown.
 
 T8. Meaning drift / wrong word in FR msgstr
 Severity: TRIVIAL | Confidence: CONFIRMED (T8f PLAUSIBLE)
