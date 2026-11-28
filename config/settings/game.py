@@ -197,19 +197,19 @@ def generate_mindstorm_settings(chrysalis_data_dir):
         ]
         dm.set_activated_game_views(activable_views)
 
+        # the digital friendships of faction partners are now sealed in the Chrysalis:Auction fixtures
+        # (characters_factions.yaml), shared with this mode; cynthia/waden and opal/lydia stay unlinked (no blind confidence)
         friendships = [
             ("amethyst", "garnet"),
             ("malachite", "spinel"),
             ("peridot", "topaz"),
-            ##("cynthia", "waden"), NO not blind confidence
-            ## ("opal", "lydia"), NO not blind confidence
         ]
         for player_name, player_name_bis in friendships:
             _domains1 = dm.get_character_properties(player_name)["domains"]
             _domains2 = dm.get_character_properties(player_name_bis)["domains"]
             assert _domains1 == _domains2, (player_name, player_name_bis, _domains1, _domains2)
-            dm.propose_friendship(player_name, player_name_bis)
-            dm.propose_friendship(player_name_bis, player_name)
+            assert dm.are_friends(player_name, player_name_bis), (player_name, player_name_bis)
+        assert not dm.are_friends("cynthia", "waden") and not dm.are_friends("opal", "lydia")
 
         # mystery party: all players are in the same room, so they know each other's addresses from the start
         from persistent.list import PersistentList
