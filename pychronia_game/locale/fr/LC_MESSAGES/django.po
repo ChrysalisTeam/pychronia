@@ -4252,6 +4252,27 @@ msgstr "Tous les Evénements du Jeu"
 msgid "Instructions"
 msgstr "Instructions"
 
+msgid "Enter on this page the transcription of Akarite runes, to get a translation of them."
+msgstr "Entrez sur cette page la transcription de runes akarites, pour en avoir une traduction."
+
+msgid "Expected format"
+msgstr "Format attendu"
+
+msgid "syllables separated by spaces (e.g. \"su ki ta ko...\")"
+msgstr "syllabes séparées par des espaces (ex. \"su ki ta ko...\")"
+
+msgid "To operate the Maupertuis treasure mill, please select the 4 current symbols of the family members (order is irrelevant)."
+msgstr "Pour faire fonctionner le moulin à trésors des Maupertuis, veuillez sélectionner les 4 symboles actuels des membres de la famille (l'ordre est sans importance)."
+
+msgid "To open the access to the forbidden floor, please enter here the secret family symbol of the Maupertuis."
+msgstr "Pour ouvrir l'accès vers l'étage interdit, veuillez entrer ici le symbole familial secret des Maupertuis."
+
+msgid "Reminder: a hidden copy lies in the family trunk."
+msgstr "Rappel : une copie cachée se trouve dans la malle familiale."
+
+msgid "You may enter here the category and the code (often 3 letters) of a clue, to get its meaning."
+msgstr "Vous pouvez rentrer ici la catégorie, et le code (souvent à 3 lettres) d'un indice, pour en avoir la signification."
+
 #~ msgid "Radio Conf"
 #~ msgstr "Configuration Radio"
 

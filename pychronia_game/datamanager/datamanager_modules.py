@@ -1235,8 +1235,11 @@ class PlayerAuthentication(BaseDataManager):
 
         user_properties = self.get_character_properties(username)
 
-        secret_answer_attempt = secret_answer_attempt.lower().strip()  # double security
-        expected_answer = user_properties["secret_answer"].lower().strip()  # may NOT be None here
+        def _normalize(answer):  # underscores and spaces are interchangeable, as in answers stored as slugs
+            return " ".join(answer.lower().replace("_", " ").split())
+
+        secret_answer_attempt = _normalize(secret_answer_attempt)  # double security
+        expected_answer = _normalize(user_properties["secret_answer"])  # may NOT be None here
         assert expected_answer, expected_answer
 
         # WARNING - if by bug, no answer is actually expected, attempts must ALWAYS fail

@@ -11,7 +11,7 @@
     <br><br>
     {% else %}
     <p>
-        Entrez sur cette page la transcription de runes akarites, pour en avoir une traduction.
+        {% trans "Enter on this page the transcription of Akarite runes, to get a translation of them." %}
     </p><br>
     {% endif %}
 
@@ -23,7 +23,7 @@
         <input type="submit" name="translate" value="{% trans "Translate" %}" />
         </form>
 
-        <br><b>Format attendu</b> : syllabes séparées par des espaces (ex. "su ki ta ko...")</b>
+        <br><b>{% trans "Expected format" %}</b> : {% trans 'syllables separated by spaces (e.g. "su ki ta ko...")' %}
         </div>
 
     {% endif %}

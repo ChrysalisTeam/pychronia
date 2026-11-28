@@ -9,19 +9,15 @@ Each entry: title, severity, confidence (CONFIRMED = verified by reading the cod
 file:line, description, failure scenario, suggested fix.
 
 INDEX BY SEVERITY
-(C = code bugs, T = FR<->EN translation, D = code <-> scenario data. D8 only points to T5.)
-Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 0 | MINOR 8 | TRIVIAL 3 (11 entries, several TRIVIAL ones group many small items)
+(C = code bugs, T = FR<->EN translation, D = code <-> scenario data.)
+Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 0 | MINOR 5 | TRIVIAL 5 (10 entries, several TRIVIAL ones group many small items)
 
 CRITICAL
   (none found)
 
 MINOR
-  T5  Hardcoded French in runic_translation_open / enigma_runes_* / view_hidden_clue templates
   T6  Untranslated UI strings (chat "Loading...", chess white/black, 3D viewer, iframe fallback)
   D1  Wiretapping: fixture "max_wiretapping_targets: 1" never used, everyone starts with 0 slots
-  D2  FR house report "18h-20h" says 16h10 (EN 6:10 pm)
-  D3  FR black-market price "20px" (EN 20¤)
-  D4  Archbishop secret answer with underscores rejects the prose answer (PLAUSIBLE)
   D5  GM manual PDF name not per language: EN GM gets the FR manual (PLAUSIBLE)
   D6  EN radio intro spot points to a French recording (PLAUSIBLE)
   D7  House report gamemaster_hints are never displayed
@@ -46,16 +42,6 @@ pychronia_common (33 entries) and pychronia_cms (34 entries) catalogs are clean 
 only belong to dead ___* code. So the problems are mostly on the code side.
 (Method: polib-free parse, GNU gettext 0.26, Django templatize + xgettext with the ignore rules of
 bin/generate_i18n_files.sh. Spot-checked by hand: T1, T2, T3, T4, T5 and the typos in T9.)
-
-T5. Hardcoded French in puzzle/ability templates (EN instances see French)
-Severity: MINOR | Confidence: CONFIRMED
-Where: templates/abilities/runic_translation_open.html:14 and :26 (also a stray </b> on :26);
-       templates/information/enigma_runes_cards.html:22; templates/information/enigma_runes_puzzle.html:23-24;
-       templates/information/view_hidden_clue.html:18
-Description: Player-facing instructions are written in French with no {% trans %}/{% blocktrans %}.
-Failure scenario: on an English Auction instance, the runic translation, treasure-mill, forbidden-floor and
-  hidden-clue pages show French instructions.
-Fix: wrap them in {% blocktrans trimmed %}, or move them into the scenario fixtures (_fr/_en).
 
 T6. Untranslated short UI strings in templates
 Severity: MINOR | Confidence: CONFIRMED
@@ -131,27 +117,6 @@ Failure scenario: a player who has the wiretapping ability cannot tap anyone unt
   fixture (and its "current slots available" comment) suggests that 1 slot is included.
 Fix: setdefault("max_wiretapping_targets", self.settings["max_wiretapping_targets"]), or drop the setting if 0 is intended.
 
---- BUG D2: FR manor surveillance report for "18h-20h" gives the time 16h10 (EN: 6:10 pm)
-Severity: MINOR (clue content) | Confidence: CONFIRMED
-Where: abilities_fr.yaml:104-107 (vs abilities_en.yaml:104-107)
-Failure scenario: FR players get a timeline event outside the requested slot, in a murder-investigation clue.
-Fix: "A 18h10, Loyd Georges cesse l'entretien ...".
-
---- BUG D3: FR black-market price typo "Prix: 20px" (EN "Price: 20¤")
-Severity: MINOR | Confidence: CONFIRMED
-Where: messaging/abilities_fr.yaml:111 (template black_market_offers_3)
-Fix: "Prix: 20¤".
-
---- BUG D4: Archbishop's secret answer contains underscores, so a correct answer in prose fails
-Severity: MINOR | Confidence: PLAUSIBLE (depends on how the designer expects the answer to be typed)
-Where: characters_factions_fr.yaml:276-277 (answer "immanence_et_piété"), characters_factions_en.yaml:277
-       ("immanence_and_piety"); comparison at pychronia_game/datamanager/datamanager_modules.py:1196-1197
-       (only .lower().strip())
-Description: The clue (encyclopedia/midolian_and_yodic_subjects_*.yaml:~147) is prose, but the comparison is exact
-  apart from case and outer whitespace.
-Failure scenario: a player who solved the riddle types "immanence et piété" and is refused.
-Fix: normalise whitespace/underscores (and maybe accents) on both sides, or store the answer with spaces.
-
 --- BUG D5: GM manual PDF name does not depend on the language (EN GM gets the French manual)
 Severity: MINOR | Confidence: PLAUSIBLE (the PDF itself was not opened)
 Where: pychronia_game/datamanager/datamanager_modules.py:65-66 ("auction_manual_v%.01f.pdf" % version);
@@ -172,8 +137,6 @@ Where: pychronia_game/views/abilities/house_reports_mod.py:107-108 (only check_i
        abilities/house_reports.html (no GM part); abilities_*.yaml house_reports block (~:35-166)
 Failure scenario: the GM never sees the solution timeline hints written for each report.
 Fix: show them in the GM view of the ability, or drop them.
-
---- BUG D8: (= T5) Hardcoded French in view_hidden_clue.html, runic_translation_open.html and enigma_runes_*.html.
 
 --- BUG D9: Small data inconsistencies
 Severity: TRIVIAL | Confidence: CONFIRMED (a: PLAUSIBLE)

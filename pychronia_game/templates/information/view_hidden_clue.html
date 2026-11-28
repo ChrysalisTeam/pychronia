@@ -15,7 +15,7 @@
     <br/><br/>
     {% endif %}
 
-    <p><i>Vous pouvez rentrer ici la catégorie, et le code (souvent à 3 lettres) d'un indice, pour en avoir la signification.</i></p>
+    <p><i>{% trans "You may enter here the category and the code (often 3 letters) of a clue, to get its meaning." %}</i></p>
 
     <div style="margin: 10px auto; text-align: center;">
     {% include "utilities/scroll_form.html" with title=_("Enter Clue Code") form=clue_form class="center" button_title=_("Submit") button_name="request_clue" %}
