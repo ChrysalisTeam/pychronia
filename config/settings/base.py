@@ -39,12 +39,8 @@ SECRET_KEY = None
 SESSION_COOKIE_DOMAIN = None  # eg. ".mydomain.net"
 
 SERVER_EMAIL = DEFAULT_FROM_EMAIL = "me@example.com"
-EMAIL_HOST = ""
-EMAIL_HOST_USER = ""
-EMAIL_HOST_PASSWORD = ""
-EMAIL_PORT = 25
 EMAIL_SUBJECT_PREFIX = ""
-EMAIL_USE_TLS = False
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": {"host": "localhost", "port": 25}}}
 
 ADMINS = (
     MANAGERS

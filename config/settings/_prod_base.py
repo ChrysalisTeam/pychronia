@@ -43,11 +43,17 @@ _admin_emails = env.list("ADMIN_EMAILS", default=[SERVER_EMAIL])  # they receive
 ADMINS = MANAGERS = _admin_emails if django.VERSION >= (6, 0) else [("", email) for email in _admin_emails]
 
 _email_config = env.email_url("EMAIL_URL", default="smtp://localhost:25")  # eg. "smtp+tls://user:password@host:587"
-EMAIL_BACKEND = _email_config["EMAIL_BACKEND"]
-EMAIL_HOST = _email_config["EMAIL_HOST"]
-EMAIL_PORT = _email_config["EMAIL_PORT"]
-EMAIL_HOST_USER = _email_config["EMAIL_HOST_USER"] or ""
-EMAIL_HOST_PASSWORD = _email_config["EMAIL_HOST_PASSWORD"] or ""
-EMAIL_USE_TLS = _email_config.get("EMAIL_USE_TLS", False)
-EMAIL_USE_SSL = _email_config.get("EMAIL_USE_SSL", False)
+MAILERS = {  # replaces the EMAIL_* settings, deprecated since Django 6.1
+    "default": {
+        "BACKEND": _email_config["EMAIL_BACKEND"],
+        "OPTIONS": {
+            "host": _email_config["EMAIL_HOST"],
+            "port": _email_config["EMAIL_PORT"],
+            "username": _email_config["EMAIL_HOST_USER"] or "",
+            "password": _email_config["EMAIL_HOST_PASSWORD"] or "",
+            "use_tls": _email_config.get("EMAIL_USE_TLS", False),
+            "use_ssl": _email_config.get("EMAIL_USE_SSL", False),
+        },
+    }
+}
 EMAIL_SUBJECT_PREFIX = ""

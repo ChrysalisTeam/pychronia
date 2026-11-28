@@ -25,7 +25,7 @@ ZODB_FILE = os.path.join(E2E_WORK_DIR, "active", "gamedata.fs")
 
 DEBUG = True  # required by reset_zodb_structure(); also makes _test_urls serve static files
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
-EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"  # administration/create/ sends mails
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}  # administration/create/ sends mails
 
 # SITE_DOMAIN is overwritten at runtime by conftest.py once the live server's port is known
 # (activation links and enforced-login redirects are built from it).
