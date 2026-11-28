@@ -1,0 +1,492 @@
+STATIC CODE REVIEW OF PYCHRONIA (dev branch, HEAD 8c3a2409) - 2026-11-21
+Scope: pychronia_game/ (views, datamanager, forms, templates, templatetags, utilities, urls), pychronia_cms/,
+pychronia_common/, config/settings/, pychronia_game/locale/fr/LC_MESSAGES/django.po, and the Auction
+scenario fixtures (P:\Workspace\Chrysalis\alternate_reality_game_auction\) as consumed by the game code.
+Method: read-only static review (code reading, grep, scripted .po checks); no server, no manage.py, no DB access.
+Excluded: everything already listed in _BUGS_PLAYTEST_AUCTION.txt and _TODO_TRANSLATION.txt (note: the playtest fixes
+live on fix/playtest-* branches, not on dev, so those bugs are still present on dev but are not re-reported here).
+Each entry: title, severity, confidence (CONFIRMED = verified by reading the code path; PLAUSIBLE = likely, not fully traced),
+file:line, description, failure scenario, suggested fix.
+
+INDEX BY SEVERITY
+(C = code bugs, T = FR<->EN translation, D = code <-> scenario data. T7 and D8 only point to C11 and T5.)
+Totals: CRITICAL 0 | MAJOR 6 | MINOR 18 | TRIVIAL 10 (34 entries, several TRIVIAL ones group many small items)
+
+CRITICAL
+  (none found)
+
+MAJOR
+  C16 Formless "_action_" POST skips form validation: world_scan / matter_analysis on artefacts the player does not
+      own, telecom_investigation on characters he does not know [FIXED 80aa8c27]
+  C10 view_static_page (anonymous) serves any static page: hidden clues readable without their clue code [FIXED 89d4f581]
+  C6  Enforced-login/activation tokens: AES-CFB, fixed IV, no MAC; a truncated observer token gives write access [FIXED 4b555378]
+  C7  New instances keep the fixture master password (system/ultimate) [FIXED 3b6951c9]
+  C4  rich_text cache key lacks instance id/language: cached links point into another game instance [FIXED 5cbb8f20]
+  T1  FR "global quota exceeded" message wrongly says "Vous avez dépassé" (blames the player) [FIXED 722c94ce]
+
+MINOR
+  C1  CHARACTERS_IDENTITIES CSV export crashes (None identity, latin-1 encoding)
+  C5  Players can toggle is_ignored on GM message templates (and probe template ids)
+  C8  Public game creation can't log the creator in with the prod default GAME_ALLOW_ENFORCED_LOGIN=False [FIXED 1f025866]
+  C11 personal_folder/encrypted_folder assign user.add_message instead of calling it
+  C12 Two players with the same password break check_database_coherence (GM DB edits refused)
+  C13 Anonymous, unthrottled bug_report_treatment mails the ADMINS
+  T2  "Made of gems" label translated at import time (always English)
+  T3  "Unknown dispatched/queued message id" formatted before _() (never translated)
+  T4  GM note on automated ability replies stored in the triggering user's UI language
+  T5  Hardcoded French in runic_translation_open / enigma_runes_* / view_hidden_clue templates
+  T6  Untranslated UI strings (chat "Loading...", chess white/black, 3D viewer, iframe fallback)
+  D1  Wiretapping: fixture "max_wiretapping_targets: 1" never used, everyone starts with 0 slots
+  D2  FR house report "18h-20h" says 16h10 (EN 6:10 pm)
+  D3  FR black-market price "20px" (EN 20¤)
+  D4  Archbishop secret answer with underscores rejects the prose answer (PLAUSIBLE)
+  D5  GM manual PDF name not per language: EN GM gets the FR manual (PLAUSIBLE)
+  D6  EN radio intro spot points to a French recording (PLAUSIBLE)
+  D7  House report gamemaster_hints are never displayed
+
+TRIVIAL
+  C2  GM can't clear real-life identity/email
+  C3  DATABASE_OPERATIONS returns Http404 instead of raising it
+  C9  begin_transaction_with_autoreconnect bare raise -> RuntimeError
+  C14 Live debug prints (abstract_game_view.py:383 on every request, datamanager_modules.py:2327)
+  C15 ajax_set_dispatched_message_state_flags has no visibility check (flags + id oracle)
+  T8  FR meaning drift (Décoder l'archive, Temps, espionneur, décade, jachère, ...)
+  T9  FR typos (n'êtes, destinataire, transfert, en tant que, ...)
+  T10 Source-side text issues (EN typo, "0/1" visibility, trans in JS without escapejs)
+  T11 Catalog hygiene (orphan entries, cms stale entries, headers, dead ___* modules)
+  D9  Small data inconsistencies (archbishop identity, Waden Show, dead sections, id with space, ...)
+
+====================================================================================================
+CODE BUGS
+====================================================================================================
+
+--- BUG C1: GM "Character Identities" CSV export always crashes (None real-life identity, latin-1 encoding)
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/admin_views/__init__.py:233-236 (CHARACTERS_IDENTITIES); datamanager_modules.py:524
+Description: lines = [";".join([K, V["official_name"], V["real_life_identity"]]) ...]. real_life_identity is
+  setdefault()'ed to None at load time (datamanager_modules.py:524) and no Auction fixture sets it, and the GM form
+  stores None for a blank field. str.join() on None raises TypeError. Even when all identities are filled, the body is
+  .encode("latin-1"), which raises UnicodeEncodeError for any non latin-1 character (e.g. "œ", curly quotes).
+Failure scenario: GM opens /<game>/<master>/CHARACTERS_IDENTITIES/ -> HTTP 500 (TypeError: sequence item 2: expected
+  str instance, NoneType found).
+Fix: use (V["real_life_identity"] or "") and encode as "utf-8-sig" (BOM, opens fine in Excel).
+
+--- BUG C2: GM can never clear a character's real-life identity or email
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where: pychronia_game/views/admin_views/__init__.py:86-87 + datamanager_modules.py:686, 690
+Description: the view turns a blank field into None (".strip() or None"), and update_real_life_data() only updates
+  when the value "is not None", so emptying the field is silently ignored.
+Failure scenario: GM erases a wrong real-life email in Manage Characters -> "Characters were properly updated." but
+  the old address stays (and keeps being listed in characters_emails).
+Fix: pass "" for blank fields and treat "" as "clear" in update_real_life_data().
+
+--- BUG C3: DATABASE_OPERATIONS returns an Http404 instance instead of raising it
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where: pychronia_game/views/admin_views/__init__.py:258-259
+Description: "except Exception as e: return Http404(...)" returns an exception object as the view response; Django
+  then fails with "The view didn't return an HttpResponse object" (only reachable when DEBUG=True, master only).
+Fix: "raise Http404(...)" (or return HttpResponse(..., status=500)).
+
+--- BUG C4: rich_text fragment cache is shared between game instances (links point to the wrong game)
+Severity: MAJOR | Confidence: CONFIRMED (code path); impact needs 2+ instances served by the same process/cache
+Where: pychronia_game/templatetags/helpers.py:446-460 (rich_text cache key), 380 ([INSTANCE_ID]), 243, 270, 293
+Description: the cache key is "<hash(content)>_<len>_<username>_<params>"; it contains neither the game instance id
+  nor the game language. But format_enriched_text() bakes the instance into the HTML: "[INSTANCE_ID]" substitution,
+  encyclopedia links, compose/mail links and GAME_PAGE_LINK links are all game_view_url(...) = /<instance>/anyuser/...;
+  and the encyclopedia keyword set itself is per instance. All instances of a scenario share the same fixture texts
+  (static pages, help pages, encyclopedia, templates) and the same usernames (amethyst, garnet...), so their keys collide.
+Failure scenario: DEMO and a real game run on the same server; a DEMO visitor opens the encyclopedia/help page first;
+  for the next hour (FRAGMENT_CACHING_TIMOUT_S=3600) players of the real game get links to /DEMO/anyuser/encyclopedia/?search=...
+  and messaging links into the DEMO instance (where they're anonymous), and GM keyword changes of one game leak into the
+  other. Same with memcached (CACHE_URL) across processes sharing a PYTHONHASHSEED.
+Fix: add datamanager.game_instance_id and datamanager.get_game_language() to fragment_cache_key.
+
+--- BUG C5: any player can toggle "is_ignored" on the game master's message templates (ajax endpoint attached to a player view)
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/messaging_views.py:614-630 (ajax_set_message_template_state_flags, attach_to=standard_conversations)
+  + datamanager_modules.py:2583-2587 (set_template_state_flags: no is_master() check, always_writable=True)
+Description: the view inherits the access rights of standard_conversations (UserAccess.authenticated, no global
+  permission), so any logged-in character may call it; the datamanager method doesn't check for the master either.
+  The response also tells whether a template id exists ("OK" vs HTTP 400), i.e. an oracle on GM template ids.
+Failure scenario: a player POSTs tpl_id=<template id>&is_ignored=1 to /<game>/<player>/messages/ajax_set_message_template_state_flags/
+  -> the GM's template is flagged "ignored" in the templates page (and can be un-ignored back), with no trace.
+Fix: register it with access=UserAccess.master (e.g. attach_to=messages_templates) and assert self.is_master() in
+  set_template_state_flags().
+
+--- BUG C6: enforced-login / activation tokens are unauthenticated AES-CFB with a fixed IV: an "observer" token can be
+    truncated into a full read-write token
+Severity: MAJOR (security) | Confidence: CONFIRMED (reproduced offline with pycryptodome, same mode/IV as the code)
+Where: pychronia_game/utilities/encryption.py:11, 36-61 (AES.MODE_CFB, IV = 16 zero bytes, no MAC);
+  pychronia_game/authentication.py:67-97 (_lookup_enforced_session_or_none), 100-103 (token = "<instance>|<login>|observer")
+Description: CFB is a stream mode: any PREFIX of a ciphertext decrypts to the same prefix of the plaintext, and there
+  is no integrity check. An observer token encrypts "DEMO|master|observer"; dropping its last 16 hex chars gives a
+  ciphertext that decrypts to "DEMO|master|" -> split gives is_observer_str = "" -> is_observer = False. (Verified:
+  bb979152bcc0ad1d457ebdacf5b5cc5eedf4afe3[:-16] decrypts to 'DEMO|master|'.) Dropping more gives the legacy 2-part
+  form "DEMO|master", also non-observer. The fixed IV also makes encryption deterministic (same plaintext prefix ->
+  same ciphertext prefix), and the same key/IV is used for game activation tokens, which anyone can obtain for chosen
+  plaintexts through the public create_instance form. Tokens never expire and travel in GET query strings (logs, Referer).
+  Side bug: a token decrypting to more than 3 "|" parts hits "assert len(data_list) == 3" (authentication.py:79),
+  outside the try/except -> HTTP 500.
+Failure scenario: with GAME_ALLOW_ENFORCED_LOGIN=True (needed by the activation workflow, enabled in the old prod
+  settings), a spectator given a read-only observer link for the game master removes the 16 trailing hex chars of
+  ?session_ticket=... and gets full game-master write access.
+Fix: replace the token scheme with django.core.signing (TimestampSigner/dumps with max_age), or at least AES-GCM/EAX
+  with a random nonce and an HMAC; reject malformed payloads with a warning instead of assert.
+
+--- BUG C7: every new game instance keeps the fixture game-master password ("system" / "ultimate")
+Severity: MAJOR (security) | Confidence: CONFIRMED (code); exposure depends on who can read the Chrysalis repo
+Where: Chrysalis alternate_reality_game_auction/scenario_fixtures/global_data.yaml:14-15;
+  pychronia_game/datamanager/datamanager_modules.py:792-809 (only randomize_passwords_for_players(), which skips the
+  master), datamanager_administrator.py:114-178 (create_game_instance), meta_administration_views.py:189-237
+Description: _load_initial_data() randomizes player passwords at instance creation but never the master password, and
+  neither create_instance/activate_instance nor manage_instances override it; it stays the value of the public scenario
+  data until the GM thinks of changing it in the admin dashboard. The master login "system" is visible to players (it
+  prefixes GM-triggered System Events, "[system] Item ... transferred ...").
+Failure scenario: a player of any instance logs in with system/ultimate and gets full GM powers (read every message,
+  edit characters, money...).
+Fix: randomize master_password in _load_initial_data() when not skip_randomizations (and show/mail it to the creator).
+
+--- BUG C8: public game-creation workflow can't log the creator in with the default PROD settings
+Severity: MINOR | Confidence: CONFIRMED
+Where: config/settings/prod_game.py:25 (GAME_ALLOW_ENFORCED_LOGIN default False) vs
+  pychronia_game/meta_administration_views.py:218-236 (activate_instance redirects with ?session_ticket=...) and
+  authentication.py:67 (ticket ignored unless GAME_ALLOW_ENFORCED_LOGIN)
+Description: activate_instance() creates the game then relies on an enforced-login token to sign the creator in as
+  master; with the default setting the token is silently ignored, so the creator lands on the homepage as anonymous,
+  and the activation mail contains no password.
+Failure scenario: a visitor creates a game via /administration/create/, clicks the emailed link -> "Welcome to
+  Anthropia, Anonymous", no way to become game master (except the default password of C7).
+Fix: make activate_instance() log in the creator directly (set the session ticket server-side), independent of
+  GAME_ALLOW_ENFORCED_LOGIN, or document that the flag is mandatory for this workflow.
+
+--- BUG C9: begin_transaction_with_autoreconnect() masks the DB error with "RuntimeError: No active exception to reraise"
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where: pychronia_game/datamanager/datamanager_tools.py:15-21
+Description: the bare "raise" sits in the for/else clause, after the except block has ended, so in Python 3 there is no
+  exception to re-raise once the 10 attempts failed.
+Fix: keep the last exception in a variable and raise it.
+
+
+--- BUG C10: Hidden clues (and every GM-only static page) can be read without their code via view_static_page
+Severity: MAJOR (gameplay puzzle bypass) | Confidence: CONFIRMED
+Where: pychronia_game/views/info_views.py:48-72 (StaticPageView), pychronia_game/urls.py:57,
+       pychronia_game/datamanager/datamanager_modules.py:4829-4847 (get_hidden_clue_content),
+       Chrysalis/alternate_reality_game_auction/scenario_fixtures/encyclopedia/hidden_clues_en.yaml:3-7 (+ _fr)
+Description: StaticPageView has ACCESS = UserAccess.anonymous, REQUIRES_GLOBAL_PERMISSION = False and its
+  docstring says it shows "ANY static page on its own, without any permission checking". Its only check is
+  `page_id in self.datamanager.static_pages`. The hidden clues (category "magic", e.g. spectral_table_bell with
+  clue_code "vbr") are ordinary static pages, which HiddenClueView/get_hidden_clue_content only hands out
+  against the right code. The same applies to GM-only pages in other categories.
+Failure scenario: a visitor (even anonymous) who knows or guesses an id (the ids are readable English slugs, and
+  the GM-side "Direct Access Link For Article" in static_pages_management.html:23 exposes them) opens
+  /<game_instance>/anyuser/pages/spectral_table_bell/ and reads the clue without ever finding "vbr".
+Fix: in StaticPageView, return 404 for non-masters when the page has a clue_code or is outside the public categories.
+
+--- BUG C11: personal_folder / encrypted_folder assign to user.add_message instead of calling it
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/info_views.py:378 and :444
+Description: `user.add_message = _("You currently don't have any files in your personal folder.")` (and
+  "No files were found in the folder.") replaces the method with a string on the request's user object instead
+  of queuing a message.
+Failure scenario: a player with an empty personal folder (or an empty decrypted archive) sees a blank page with no
+  explanation. Any later add_message() call on the same user object during that request (template tags,
+  context processors, middleware) would raise "TypeError: 'str' object is not callable".
+Fix: user.add_message(_("...")).
+
+--- BUG C12: Two players choosing the same password makes the whole instance fail its coherence check (GM DB edits blocked)
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/datamanager/datamanager_modules.py:826-828 (check_no_duplicates on passwords),
+       :1158-1168 (process_password_change_attempt), datamanager_core.py:340-358 (DB replacement re-checks coherence),
+       scripts/check_global_sanity.py:15
+Description: _check_database_coherence asserts that all character passwords are distinct, but
+  process_password_change_attempt never checks for collisions. Players pick their own passwords, so they
+  can easily collide (e.g. "1234", "password", or the name of the game).
+Failure scenario: two players set "pangea" as their password. From then on the GM's raw DB edit
+  (load from string/tree -> check_database_coherence) is refused with a UsageError on an unrelated edit, and
+  check_global_sanity reports the instance as broken. The GM can only fix it by changing a player's password by hand.
+Fix: drop the uniqueness assertion (logins are per username), or reject a colliding password at change time.
+
+--- BUG C13: bug_report_treatment lets anonymous visitors send unlimited, unbounded e-mails to the ADMINS
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/__init__.py:214-242
+Description: The view is access=UserAccess.anonymous, requires_global_permission=False. It puts POST
+  report_data/location (no size limit) into mail_admins() on every call, with no rate limit or captcha.
+Failure scenario: a script that fetches a CSRF token from any public game page and loops on the POST floods the
+  admin mailbox (and the SMTP quota of the host). Each mail also lands in the WARNING log with the full payload.
+Fix: require an authenticated game user (or throttle by session/IP) and truncate report_data/location.
+
+--- BUG C14: Leftover debug prints on hot paths
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where: pychronia_game/datamanager/abstract_game_view.py:383 (print(">>>> CHECKING STANDARD ACCESS FOR", ...) on
+       every game view request), datamanager_modules.py:2327 (_preprocess_new_item, on every GM table item submit)
+       (The other print() calls found by grep sit in dead string blocks or under `if False`.)
+Description: The two live prints write to stdout in production, one of them on every request (log noise).
+  Some WSGI setups also treat stdout writes as errors.
+Fix: remove them or turn them into logger.debug calls.
+
+--- BUG C15: ajax_set_dispatched_message_state_flags works on messages the user cannot see
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where: pychronia_game/views/messaging_views.py:621-638, datamanager_modules.py:2897-2912 ("we don't care about whether
+       user had the right to view msg or not")
+Description: Any player can add or remove his username in the boolean flag lists (EMAIL_BOOLEAN_FIELDS_FOR_USERS)
+  of any dispatched message. An unknown id raises while a known one returns "OK", so the endpoint is also an
+  existence oracle for message ids. This adds little on top of the known view_single_message leak (playtest
+  #3), but it survives a fix that only touches view_single_message.
+Fix: check username in msg["visible_by"] (or is_master) in _set_dispatched_message_state_flags.
+
+--- BUG C16: Formless "_action_" dispatch skips form validation: abilities can be used on items/targets the player is not allowed to choose
+Severity: MAJOR (gameplay bypass) | Confidence: CONFIRMED (code reading; not exercised on a live instance)
+Where: pychronia_game/datamanager/abstract_game_view.py:551-569 (_try_processing_formless_game_action) and :653
+       (_process_html_post_data takes the formless path whenever POST has "_action_"), :572-577 (ajax path, same);
+       callbacks that trust the form: views/abilities/matter_analysis_mod.py:68-70 ("input checking has already been
+       done by form system"), world_scan_mod.py:143-146 (same comment), telecom_investigation_mod.py:90-102
+Description: Any action in GAME_ACTIONS can be triggered formlessly: the only checks are that action_name is in
+  GAME_ACTIONS and _is_action_permitted_for_user. The raw POST values then go straight to the callback through
+  adapt_parameters_to_func, and the form_class is never instantiated. Several callbacks rely on the form's
+  ChoiceField for authorization:
+    - ArtefactForm (forms.py:365-378) only offers the user's own non-gem items (get_user_artefacts), but
+      process_object_analysis / process_world_scan_submission accept any item_name.
+    - OtherKnownCharactersForm (forms.py:381-389) only offers characters in the user's address book, but
+      process_telecom_investigation accepts any target_username (NPCs, unknown characters, oneself).
+  The payment middleware still runs, so the cost is still paid. That does not prevent the bypass.
+Failure scenario: a player who owns no artefact (or not the right one) POSTs
+  `_action_=scan_form&item_name=<auction artefact id>` to /<game>/<user>/ability/world_scan/ (or process_artefact to
+  matter_analysis) and receives the world-scan locations or deep-analysis report of an artefact still on sale or
+  owned by a rival. With telecom_investigation, he gets the conversation summary of a character he has never met.
+  Item ids are visible in the auction pages. The playtest already forged _action_ POSTs (known friendship bug),
+  so testers know about this path.
+Fix: in _try_processing_formless_game_action, refuse actions whose form_class is not None (or validate through the
+  form), and add ownership/knownness checks inside these callbacks as a second line of defence.
+
+--- NOTE: C6 addendum (PLAUSIBLE, not exploited): utilities/encryption.py uses pycryptodome's default AES.MODE_CFB, i.e.
+  CFB-8, with a fixed zero IV, and the same key/IV for every token type. create_instance
+  (meta_administration_views.py:104, "no authentication!") lets anyone obtain the ciphertext of an
+  activation token whose plaintext he chose (via his own e-mail). This gives known-plaintext keystream bytes
+  for chosen prefixes. Together with CFB malleability, it makes forging other tokens far easier than it
+  should be. This strengthens the case for replacing the scheme with django.core.signing (TimestampSigner,
+  with a salt per token type).
+
+
+==============================================================================
+FR<->EN TRANSLATION ISSUES
+==============================================================================
+Overall state: pychronia_game django.po has 896 active entries, all translated: 0 fuzzy, 0 empty, 0 placeholder
+mismatches, `msgfmt -c --check-format` passes, and the .mo files match their .po (checked with msgunfmt). The
+pychronia_common (33 entries) and pychronia_cms (34 entries) catalogs are clean too. The 126 obsolete (#~) entries
+only belong to dead ___* code. So the problems are mostly on the code side.
+(Method: polib-free parse, GNU gettext 0.26, Django templatize + xgettext with the ignore rules of
+bin/generate_i18n_files.sh. Spot-checked by hand: T1, T2, T3, T4, T5 and the typos in T9.)
+
+T1. Global quota message blames the player: wrong meaning
+Severity: MAJOR | Confidence: CONFIRMED
+Where: pychronia_game/locale/fr/LC_MESSAGES/django.po:274-280 (code datamanager/action_middlewares.py:~492-512)
+Description: EN says the global (all-players) quota "has been exceeded". FR says "Vous avez dépassé le quota global ..."
+  ("you have exceeded").
+Failure scenario: a FR player who never used the asset is told he exceeded the quota, when it was used up by others.
+Fix: msgstr "Le quota global (%(max_per_game)s utilisations) de ce bien a été dépassé".
+
+T2. Form label translated at import time (frozen in English)
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/admin_views/game_items_management_mod.py:18
+Description: `is_gem = forms.BooleanField(label=_("Made of gems"), ...)` runs gettext in a class body, at import
+  time, in LANGUAGE_CODE. The neighbouring fields use gettext_lazy. This is the only import-time _() in live code.
+Failure scenario: a FR GM sees "Made of gems" in the items management form.
+Fix: gettext_lazy("Made of gems").
+
+T3. String formatted before translation, never matches the catalog
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/datamanager/datamanager_modules.py:2231 and :2239
+Description: `_("Unknown dispatched message id '%s'" % msg_id)` (and the queued variant) builds the msgid with the id
+  inside, so the lookup always fails. Users reach it through the compose form's transferred_msg check (messaging_views.py:237).
+Failure scenario: a FR player gets the English error.
+Fix: `_("Unknown dispatched message id '%s'") % msg_id` (same for queued).
+
+T4. GM note of automated ability replies stored in the triggering user's UI language
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/datamanager/abstract_ability.py:281-284
+Description: The note "*Below is the output of the automated ability processing, for recipient ...*" is translated
+  outside game_language_override(), although it is stored permanently in the message (callers only wrap
+  subject/body, e.g. house_reports_mod.py:58 vs :73).
+Failure scenario: on a FR instance, a player whose UI is set to EN triggers an ability, and the GM's queued message
+  carries an English note (and the reverse on an EN instance).
+Fix: wrap that _() call in `with self.datamanager.game_language_override():`.
+
+T5. Hardcoded French in puzzle/ability templates (EN instances see French)
+Severity: MINOR | Confidence: CONFIRMED
+Where: templates/abilities/runic_translation_open.html:14 and :26 (also a stray </b> on :26);
+       templates/information/enigma_runes_cards.html:22; templates/information/enigma_runes_puzzle.html:23-24;
+       templates/information/view_hidden_clue.html:18
+Description: Player-facing instructions are written in French with no {% trans %}/{% blocktrans %}.
+Failure scenario: on an English Auction instance, the runic translation, treasure-mill, forbidden-floor and
+  hidden-clue pages show French instructions.
+Fix: wrap them in {% blocktrans trimmed %}, or move them into the scenario fixtures (_fr/_en).
+
+T6. Untranslated short UI strings in templates
+Severity: MINOR | Confidence: CONFIRMED
+Where: templates/auction/chatroom.html:30 ("Loading..."); templates/abilities/chess_challenge.html:119-120 ("white" /
+       "black" options); templates/utilities/item_3d_viewer.html:8 and :332 ("3D Viewer", "loading images - please wait");
+       templates/auction/items_slideshow.html:86 (iframe fallback; po:1733 already has a near-identical msgid)
+Fix: wrap them in {% trans %}, reusing the existing msgid for the iframe fallback.
+
+T7. (= C11) user.add_message assignment at info_views.py:378/:444: the two translated messages are never shown.
+
+T8. Meaning drift / wrong word in FR msgstr
+Severity: TRIVIAL | Confidence: CONFIRMED (T8f PLAUSIBLE)
+Where / fix (django.po line numbers):
+  a. :3801 "Decrypted archive" (page title, info_views.py:450) -> "Décoder l'archive" (verb). Fix "Archive décodée".
+  b. :1528 "Time" (event log column) -> "Temps" (duration). Fix "Heure"/"Date".
+  c. :1421 "Buy wiretapping slot" -> "Acheter espionneur". Fix "Acheter un kit d'écoute" (as in :3209).
+  d. :2135 "next decade" -> "prochaine décade" (10 days). Fix "prochaine décennie".
+  e. :876 "Allegiances" -> singular "Allégeance". Fix "Allégeances".
+  f. :306, :565 "waiting period" -> "période de jachère" (fallow). Fix "délai d'attente", unless it is a deliberate joke.
+  g. :3896, :3924 "PNJ Conversations" / "PNJ Messages Archivés" (English word order). Fix "Conversations des PNJ" /
+     "Messages archivés des PNJ".
+  h. :1977, :3756 "Radio Pangée" while :1973, :2159, :3727 say "Pangéa". Fix: use one spelling.
+
+T9. French typos / form in msgstr
+Severity: TRIVIAL | Confidence: CONFIRMED
+Where (django.po): :4121 "Vous êtes n'êtes pas ami" -> "Vous n'êtes pas ami"; :2231 "destinaire" -> "destinataire";
+  :2971 "demandée au du centre" -> "demandée auprès du centre"; :836 "pas d'argent disponible pour transert." ->
+  "Pas d'argent disponible pour le transfert."; :1078 "en temps que maître du jeu" -> "en tant que";
+  :3360 "Désactiver les réponse automatiques" -> "réponses"; :2409/:2425 "Déplier Tous"/"Replier Tous" ->
+  "Tout déplier"/"Tout replier"; :2246 "A :" -> "À :"; :53, :409, :4045, :4212, :4220 msgstr starts in lowercase
+  while the msgid is capitalised; :192, :517, :1785 trailing space not in the msgid.
+
+T10. Source-side text issues
+Severity: TRIVIAL | Confidence: CONFIRMED
+  a. views/meta_administration_views.py:235 (po:1128) EN typo "copy this link into our URL bar" -> "your URL bar"
+     (then update the msgid).
+  b. views/info_views.py:238 (po:3731) "Encyclopedia index visibility has now been set to %s" is filled with
+     int(...), so the GM sees "0"/"1". Use _("visible")/_("hidden").
+  c. {% trans %} inside JS string literals without escapejs: templates/messaging/base.html:25, :90;
+     abilities/chess_challenge.html:18, :41, :47. Fine today, but a future translation with a quote would break the JS
+     (PLAUSIBLE). Use {{ _("...")|escapejs }}.
+
+T11. Catalog hygiene
+Severity: TRIVIAL | Confidence: CONFIRMED
+  a. Game po:2348, orphan entry "Cancel message and clear autosave" (compose.html now says "Discard draft").
+  b. pychronia_cms django.po:39, 43, 151, 155, 159, 163, 168, 172 refer to pychronia_cms/forms.py and
+     templates/userprofiles/*, which no longer exist. "Controls" (cms_base.html:94) is missing from the cms catalog,
+     but pychronia_common's catalog covers it.
+  c. The headers of all 3 .po files keep the default Project-Id-Version and a stale PO-Revision-Date.
+  d. Dead files views/abilities/___attacks_mod.py and ___telecom_investigation_mod.py still use ugettext_* (removed in
+     Django 4). They would raise NameError if imported, but they are never imported.
+  Fix: re-run makemessages for game and cms, fill in the headers, delete the dead ___* modules.
+
+
+==============================================================================
+CODE <-> SCENARIO DATA INCOHERENCES
+==============================================================================
+Fixture paths are relative to P:\Workspace\Chrysalis\alternate_reality_game_auction\scenario_fixtures\.
+Overall state: FR and EN Auction (and Mindstorm) load and pass the coherence checks, strict mode included, and
+Chrysalis\common_assets\tools\check_fixture_translations.py reports 0 errors and 0 warnings. The path
+docs/check_fixture_translations.py mentioned in _TODO_TRANSLATION.txt does not exist. Also checked, with no
+problem found: every [GAME_FILE_URL]/[GAME_THUMBNAIL_URL] target exists (except a doc example in the GM manual),
+thumbnail aliases, GAME_PAGE_LINK targets, 3D viewer image sequences, AI files, help-/top- pages, sender and
+recipient emails, template ids used in config/settings/game.py, and FR/EN template id parity.
+Spot-checked by hand: D1, D2, D3 (FR 20px), D4, D5 (Waden Show).
+
+--- BUG D1: The fixture's wiretapping slot setting is never used: every wiretapper starts with 0 slots
+Severity: MINOR (MAJOR if 1 free slot was the intent) | Confidence: CONFIRMED (code), intent unclear
+Where: pychronia_game/views/abilities/wiretapping_management_mod.py:218 (private_data.setdefault("max_wiretapping_targets", 0)),
+       :168, :172, :224; abilities_fr.yaml:252 and abilities_en.yaml:252
+       (settings max_wiretapping_targets: 1 # current slots available FIXME IS THAT NORMAL ??)
+Description: The slot count comes only from per-player private_data, which starts at 0. The settings value is
+  only validated (:224) and never read. The only other reader, views/__init__.py:387, sits in a dead ''' block.
+Failure scenario: a player who has the wiretapping ability cannot tap anyone until he buys a slot, while the
+  fixture (and its "current slots available" comment) suggests that 1 slot is included.
+Fix: setdefault("max_wiretapping_targets", self.settings["max_wiretapping_targets"]), or drop the setting if 0 is intended.
+
+--- BUG D2: FR manor surveillance report for "18h-20h" gives the time 16h10 (EN: 6:10 pm)
+Severity: MINOR (clue content) | Confidence: CONFIRMED
+Where: abilities_fr.yaml:104-107 (vs abilities_en.yaml:104-107)
+Failure scenario: FR players get a timeline event outside the requested slot, in a murder-investigation clue.
+Fix: "A 18h10, Loyd Georges cesse l'entretien ...".
+
+--- BUG D3: FR black-market price typo "Prix: 20px" (EN "Price: 20¤")
+Severity: MINOR | Confidence: CONFIRMED
+Where: messaging/abilities_fr.yaml:111 (template black_market_offers_3)
+Fix: "Prix: 20¤".
+
+--- BUG D4: Archbishop's secret answer contains underscores, so a correct answer in prose fails
+Severity: MINOR | Confidence: PLAUSIBLE (depends on how the designer expects the answer to be typed)
+Where: characters_factions_fr.yaml:276-277 (answer "immanence_et_piété"), characters_factions_en.yaml:277
+       ("immanence_and_piety"); comparison at pychronia_game/datamanager/datamanager_modules.py:1196-1197
+       (only .lower().strip())
+Description: The clue (encyclopedia/midolian_and_yodic_subjects_*.yaml:~147) is prose, but the comparison is exact
+  apart from case and outer whitespace.
+Failure scenario: a player who solved the riddle types "immanence et piété" and is refused.
+Fix: normalise whitespace/underscores (and maybe accents) on both sides, or store the answer with spaces.
+
+--- BUG D5: GM manual PDF name does not depend on the language (EN GM gets the French manual)
+Severity: MINOR | Confidence: PLAUSIBLE (the PDF itself was not opened)
+Where: pychronia_game/datamanager/datamanager_modules.py:65-66 ("auction_manual_v%.01f.pdf" % version);
+       gamemaster_manual_en.yaml:5 (version 1.2); ../personal_files/system/auction_manual_v1.2.pdf (committed
+       2019-10-19, before the EN manual existed); EN builds only in scenario_fixtures/_output/en/
+Fix: a per-language file name (e.g. auction_manual_en_v1.2.pdf), or ship the EN build into personal_files/system.
+
+--- BUG D6: EN radio spot "99_intro_audio_messages" plays a French recording
+Severity: MINOR | Confidence: PLAUSIBLE (audio content not checked by listening)
+Where: radio_spots_en.yaml:7-10 and radio_spots_fr.yaml:10, which both point to
+       audio/radio_spots/personal_messages/A_intro_messages.mp3 (as do amelie.mp3, crepes.mp3, ...)
+Description: Not covered by _TODO_TRANSLATION.txt, which only lists the TTS voices.
+Fix: record EN versions and point radio_spots_en.yaml to them, and add this to _TODO_TRANSLATION.txt.
+
+--- BUG D7: House report gamemaster_hints are never displayed
+Severity: MINOR | Confidence: CONFIRMED
+Where: pychronia_game/views/abilities/house_reports_mod.py:107-108 (only check_is_string), template
+       abilities/house_reports.html (no GM part); abilities_*.yaml house_reports block (~:35-166)
+Failure scenario: the GM never sees the solution timeline hints written for each report.
+Fix: show them in the GM view of the ability, or drop them.
+
+--- BUG D8: (= T5) Hardcoded French in view_hidden_clue.html, runic_translation_open.html and enigma_runes_*.html.
+
+--- BUG D9: Small data inconsistencies
+Severity: TRIVIAL | Confidence: CONFIRMED (a: PLAUSIBLE)
+  a. bishop.baazel has official_name "archbishop-baazel" (characters_factions_*.yaml:272), which looks like an id,
+     and a separate contact archbishop-baazel@akaris.pg exists (messaging_core_fr.yaml:51). Fix: give a real
+     display name and decide which identity the templates should use.
+  b. characters_factions_fr.yaml:211 "Waden Show" -> "Waden Shaw".
+  c. Dead top-level sections loaded into every game's data: messaging/player_instructions_*.yaml:6 (_TEMP_),
+     radio_spots_fr.yaml:198 / radio_spots_en.yaml:195 (_UNUSED_AUDIO_).
+  d. Template id with a space: messaging/player_instructions_*.yaml:465 ("telephone switchboard_instructions").
+     It works only because it is urlencoded (single_message.html:73).
+  e. The password-recovery sender authenticator@hightech.com (datamanager_modules.py:1206) is not a contact in
+     messaging_core_*.yaml, so it shows with no avatar or description.
+  f. global_data.yaml:40 says game_random_seed is "TODO UNUSED ATM!!!", but runic_translation_mod.py:202 uses it.
+  g. House report period ids ("18h-20h") use French notation and appear in EN subjects (house_reports_mod.py:60, 68).
+
+
+==============================================================================
+NOTES ON ALREADY-KNOWN ITEMS
+==============================================================================
+- The playtest fixes live on 5 unmerged branches (fix/playtest-auth-and-profile, -event-texts-and-typos,
+  -gm-admin-and-readonly, -message-access-control, -messaging-xss-and-urls). On dev, every bug in
+  _BUGS_PLAYTEST_AUCTION.txt is still present.
+- fix/playtest-gm-admin-and-readonly (3e7adf0a) makes manage_characters write only changed fields, but it does not
+  fix C2: a cleared real-life identity/email still becomes None and is skipped.
+- fix/playtest-event-texts-and-typos (271fac3f) fixes only a captcha msgid typo; none of the msgstr typos in T8/T9
+  are fixed there.
+- fix/playtest-message-access-control (4faffdba) adds visibility checks for viewing, transferring and answering
+  messages, but not for ajax_set_dispatched_message_state_flags (C15) or the template flags (C5).
+- _TODO_TRANSLATION.txt:194 cites docs/check_fixture_translations.py, but the script is at
+  P:\Workspace\Chrysalis\common_assets\tools\check_fixture_translations.py.
+
+
+==============================================================================
+DEPLOYMENT NOTES FOR THE FIXES (branch fix/review-2026-11-21-major, 2026-11-22)
+==============================================================================
+1. C6 (4b555378) is a hard cutover: every login/observer/activation link emitted before is refused.
+   - Regenerate the DEMO autoconnect link in manage_instances ("Get Autoconnect Token", observer unchecked) and update
+     the FR and EN CMS pages that publish it (old link: .../DEMO/?session_ticket=21a4cf6fd63ee28565cf9d28).
+   - Re-issue observer links already handed out; pending activation mails need a new create_instance.
+   - Activation links now expire after GAME_ACTIVATION_TOKEN_MAX_AGE (7 days); login links stay permanent
+     (GAME_ENFORCED_LOGIN_TOKEN_MAX_AGE = None). Both follow SECRET_KEY (use SECRET_KEY_FALLBACKS when rotating it).
+2. C7 (3b6951c9): new instances get a random master password (shown in the GM admin dashboard, printed by reset_zodb);
+   existing instances keep theirs - change the master password of existing prod instances still using "ultimate".
+   reset_demo_account re-randomizes DEMO's every night (DEMO is reached through its autoconnect link).
+3. C8 (1f025866): activation now logs the creator in through his session, even with GAME_ALLOW_ENFORCED_LOGIN=False.
+4. Optional follow-up: pycryptodome is no longer used (only hash() remains in utilities/encryption.py); it can be
+   dropped from pyproject.toml/uv.lock (then "uv sync" in prod).
+5. The fix/playtest-* branches are still unmerged; per the review, they don't touch the same functions, but they all
+   modify django.po/.mo and test_game.py, so expect small merge conflicts there.
