@@ -147,7 +147,7 @@ class RunicTranslationAbility(AbstractPartnershipAbility):
 
         parser = pyparsing.ZeroOrMore(all_tokens)
 
-        parsed_decoded_rune = parser.parseString(decoded_rune_string)
+        parsed_decoded_rune = parser.parse_string(decoded_rune_string)
 
         translated_tokens = []
         for token in parsed_decoded_rune:
