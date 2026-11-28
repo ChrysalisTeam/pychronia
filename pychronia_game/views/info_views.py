@@ -382,7 +382,7 @@ def personal_folder(request, template_name="information/personal_folder.html"):
     files_to_display = list(zip([os.path.basename(file) for file in personal_files], personal_files))
 
     if not files_to_display:
-        user.add_message = _("You currently don't have any files in your personal folder.")
+        user.add_message(_("You currently don't have any files in your personal folder."))
 
     return render(
         request,
@@ -450,7 +450,7 @@ def encrypted_folder(
         files_to_display = list(zip([os.path.basename(myfile) for myfile in files], files))
 
         if not files_to_display:
-            user.add_message = _("No files were found in the folder.")
+            user.add_message(_("No files were found in the folder."))
 
         return render(
             request,

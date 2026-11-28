@@ -684,11 +684,11 @@ class CharacterHandling(BaseDataManager):  # TODO REFINE
 
         action_done = False
 
-        if real_life_identity is not None and real_life_identity != data["real_life_identity"]:
+        if real_life_identity is not None and real_life_identity != (data["real_life_identity"] or ""):
             data["real_life_identity"] = real_life_identity
             action_done = True
 
-        if real_life_email is not None and real_life_email != data["real_life_email"]:
+        if real_life_email is not None and real_life_email != (data["real_life_email"] or ""):
             if real_life_email and not utilities.is_email(real_life_email):
                 raise NormalUsageError(_("Wrong email %s") % real_life_email)
             data["real_life_email"] = real_life_email
@@ -825,9 +825,8 @@ class PlayerAuthentication(BaseDataManager):
                 utilities.check_is_string(character["secret_question"])
                 utilities.check_is_string(character["secret_answer"])
 
-        utilities.check_no_duplicates(
-            [c["password"] for c in list(self.get_character_sets().values()) if c["password"]]
-        )
+        # NB: passwords may legitimately collide between characters, since players choose their own
+        # and logins are checked per username
 
         # MASTER and ANONYMOUS cases
 
@@ -2280,7 +2279,7 @@ class TextMessagingCore(BaseDataManager):
         msgs = [message for message in self.messaging_data["messages_dispatched"] if message["id"] == msg_id]
         assert len(msgs) <= 1, "len(msgs) must be < 1"
         if not msgs:
-            raise UsageError(_("Unknown dispatched message id '%s'" % msg_id))
+            raise UsageError(_("Unknown dispatched message id '%s'") % msg_id)
         return msgs[0]
 
     @readonly_method
@@ -2288,7 +2287,7 @@ class TextMessagingCore(BaseDataManager):
         msgs = [message for message in self.messaging_data["messages_queued"] if message["id"] == msg_id]
         assert len(msgs) <= 1, "len(msgs) must be < 1"
         if not msgs:
-            raise UsageError(_("Unknown queued message id '%s'" % msg_id))
+            raise UsageError(_("Unknown queued message id '%s'") % msg_id)
         return msgs[0]
 
     """ DEPRECATED
@@ -2376,7 +2375,6 @@ class TextMessagingExternalContacts(BaseDataManager):
 
         def _preprocess_new_item(self, key, value):
             assert "initial" not in value
-            print("_preprocess_new_item", key, self._table.get(key, {}))
             value["initial"] = self._table.get(key, {}).get("initial", False)  # new entries are mutable by default
             value.setdefault("access_tokens", None)
             value.setdefault("gamemaster_hints", "")
@@ -2633,6 +2631,7 @@ class TextMessagingTemplates(BaseDataManager):
 
     @transaction_watcher(always_writable=True)
     def set_template_state_flags(self, tpl_id=None, is_ignored=None):
+        assert self.is_master()
         assert is_ignored in (True, False)
         tpl = self.get_message_template(tpl_id)
         tpl["is_ignored"] = is_ignored
@@ -2961,6 +2960,10 @@ class TextMessagingForCharacters(BaseDataManager):  # TODO REFINE
     @transaction_watcher(always_writable=True)
     def set_dispatched_message_state_flags(self, username=CURRENT_USER, msg_id=None, **flags):
         username = self._resolve_username(username)  # username can be master login here !
+        msg = self.get_dispatched_message_by_id(msg_id)
+        utilities.usage_assert(
+            username == self.master_login or username in msg["visible_by"], _("Unknown dispatched message id '%s'") % msg_id
+        )
         self._set_dispatched_message_state_flags(username=username, msg_id=msg_id, **flags)
 
     def _get_messages_visible_for_reason(self, reason, username):

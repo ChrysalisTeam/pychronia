@@ -382,7 +382,6 @@ class AbstractGameView(metaclass=GameViewMetaclass):
         )
 
     def _check_standard_access(self):
-        print(">>>> CHECKING STANDARD ACCESS FOR", self, "with", self.ACCESS)
         try:
             access_result = self.get_access_token(self.datamanager)
 

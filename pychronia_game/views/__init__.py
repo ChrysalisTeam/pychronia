@@ -216,8 +216,11 @@ def bug_report_treatment(request):
     if request.method != "POST":
         return HttpResponse("KO - bug not reported")
 
-    report_data = request.POST.get("report_data", "[no report_data]")
-    location = request.POST.get("location", "[no location]")
+    if not request.datamanager.user.is_authenticated:  # no anonymous mailing of the admins
+        return HttpResponse("KO - bug not reported, please log in first", status=403)
+
+    report_data = request.POST.get("report_data", "[no report_data]")[:5000]
+    location = request.POST.get("location", "[no location]")[:500]
 
     """
     from django.views import debug

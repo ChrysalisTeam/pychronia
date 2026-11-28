@@ -82,8 +82,8 @@ def manage_characters(request, template_name="administration/character_managemen
                 official_role = form.cleaned_data["official_role"]
                 allegiances = form.cleaned_data["allegiances"]
                 permissions = form.cleaned_data["permissions"]
-                real_life_identity = form.cleaned_data["real_life_identity"].strip() or None
-                real_life_email = form.cleaned_data["real_life_email"].strip() or None
+                real_life_identity = form.cleaned_data["real_life_identity"].strip()
+                real_life_email = form.cleaned_data["real_life_email"].strip()
                 gamemaster_hints = form.cleaned_data["gamemaster_hints"].strip()  # may be an empty string !
                 extra_goods = form.cleaned_data["extra_goods"]
                 secret_question = form.cleaned_data["secret_question"]
@@ -246,14 +246,12 @@ def CHARACTERS_IDENTITIES(request):
 
     if user.is_master:  # FIXME
         headers = "Username;Nickname;Official Identity;IRL Identity"
-        lines = [";".join([K, V["official_name"], V["real_life_identity"]]) for (K, V) in char_sets]
+        lines = [";".join([K, V["official_name"], V["real_life_identity"] or ""]) for (K, V) in char_sets]
     else:
         headers = "Nickname;Official Identity;IRL Identity"
-        lines = [";".join([V["official_name"], V["real_life_identity"]]) for (K, V) in char_sets]
+        lines = [";".join([V["official_name"], V["real_life_identity"] or ""]) for (K, V) in char_sets]
 
-    body = "\n".join([headers] + lines).encode("latin-1")
-
-    # body = chr(0xEF) + chr(0xBB) + chr(0xBF) + body # utf8 bom ?
+    body = "\n".join([headers] + lines).encode("utf-8-sig")  # BOM, so that Excel detects UTF-8
 
     response = HttpResponse(body, content_type="text/csv")
     response["Content-Disposition"] = "attachment; filename=characters.csv"
@@ -274,7 +272,7 @@ def DATABASE_OPERATIONS(request):
             return HttpResponse(_("Error - no operation specified"))
 
     except Exception as e:
-        return Http404(_("Error : %r") % e)
+        raise Http404(_("Error : %r") % e)
 
 
 @register_view(access=UserAccess.master, title=gettext_lazy("Fail Test"))

@@ -15,7 +15,7 @@ class GameItemForm(DataTableForm):
 
     image = forms.CharField(label=gettext_lazy("Image (url or local file)"), required=True)
 
-    is_gem = forms.BooleanField(label=_("Made of gems"), initial=False, required=False)
+    is_gem = forms.BooleanField(label=gettext_lazy("Made of gems"), initial=False, required=False)
 
     total_price = forms.IntegerField(label=gettext_lazy("Total cost"), min_value=0, required=True)
 

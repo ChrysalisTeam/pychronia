@@ -279,9 +279,10 @@ class AbstractPartnershipAbility(AbstractAbility):
         assert parent_id == self._last_request_msg_id  # ATM always true
 
         recipient = self.get_character_email()
-        warning_msg = _(
-            "*Below is the output of the automated ability processing, for recipient %(recipient)s. Please review it, modify it, and mail it manually to the user, with a proper delay.*"
-        ) % SDICT(recipient=recipient)
+        with self.game_language_override():  # this note is stored in the message, so it is game content
+            warning_msg = _(
+                "*Below is the output of the automated ability processing, for recipient %(recipient)s. Please review it, modify it, and mail it manually to the user, with a proper delay.*"
+            ) % SDICT(recipient=recipient)
 
         body_prefix = warning_msg + "\n\n-------\n\n"
 

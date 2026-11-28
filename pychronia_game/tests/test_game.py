@@ -2785,6 +2785,8 @@ class TestDatamanager(BaseGameTestCase):
             tpl["is_used"], True
         )  # template properly marked as used (even if message sending - when delay>0 - is eventually canceled)
 
+        self.assertRaises(AssertionError, self.dm.set_template_state_flags, tpl_id=tpl_id, is_ignored=True)  # master only
+        self._set_user(self.dm.get_global_parameter("master_login"))
         self.dm.set_template_state_flags(tpl_id=tpl_id, is_ignored=True)
         tpl = self.dm.get_message_template(tpl_id)
         self.assertEqual(tpl["is_ignored"], True)

@@ -653,7 +653,7 @@ def all_archived_messages(request, template_name="messaging/messages.html"):
     )
 
 
-@register_view(attach_to=standard_conversations, title=gettext_lazy("Set Template Boolean Flags"))
+@register_view(attach_to=messages_templates, title=gettext_lazy("Set Template Boolean Flags"))
 def ajax_set_message_template_state_flags(request):
     # to be used by AJAX
     tpl_id = utilities.get_request_param(request, "tpl_id", None)
