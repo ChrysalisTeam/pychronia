@@ -1,13 +1,13 @@
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, re_path
-from django.views.generic import RedirectView
-from django.urls import reverse_lazy
 from django.conf.urls.i18n import i18n_patterns
 from django.http.response import HttpResponse
 
 from djangocms_page_sitemap.sitemap import ExtendedSitemap
 from djangocms_stories.sitemaps import StoriesSitemap
+
+from pychronia_cms.legacy_urls import redirect_legacy_cms_url
 
 
 admin.autodiscover()
@@ -56,9 +56,10 @@ urlpatterns += i18n_patterns(
     # (r'^accounts/', include('userprofiles.urls')), # one-step registration
     # not needed, CMS does it: (r'^weblog/', include(...)),
     # url(r'^comments/', include('django.contrib.comments.urls')), useless ATM ?
-    re_path(r"^$", RedirectView.as_view(url=reverse_lazy("pages-root"))),
-    # REDIRECT TO CMS HOMEPAGE
-    re_path(r"^cms/", include("cms.urls")),  # this MUST end with '/' or be empty
+    # former "/<lang>/cms/..." urls, kept alive for external links (MUST come before the CMS catch-all)
+    re_path(r"^cms/(?P<path>.*)$", redirect_legacy_cms_url),
+    # the CMS is served directly at "/<lang>/", its own catch-all pattern must stay last
+    re_path(r"^", include("cms.urls")),
 )
 
 # Django Debug Toolbar

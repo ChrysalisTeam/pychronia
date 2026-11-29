@@ -46,9 +46,8 @@ def _get_path_in_language(context, lang):
             path = language_changer(lang)
         except NoReverseMatch:
             path = DefaultLanguageChanger(request)(lang)
-    # cms falls back to another language's url (or to the bare /<lang>/ root) for untranslated pages;
-    # the bare root is never a real page url, since the CMS home page is served at /<lang>/cms/ (see urls.py)
-    if not path or not path.startswith("/%s/" % lang) or path == "/%s/" % lang:
+    # cms may fall back to another language's url for untranslated pages
+    if not path or not path.startswith("/%s/" % lang):
         return None
     query = request.GET.copy()
     for key in list(query):
