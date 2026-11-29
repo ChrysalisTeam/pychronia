@@ -15,6 +15,8 @@ read_dotenv("game")  # BEFORE importing _prod_base, which reads these values
 from config.settings.game import *
 from config.settings._prod_base import *
 
+SILENCED_SYSTEM_CHECKS = [*globals().get("SILENCED_SYSTEM_CHECKS", []), *PROD_SILENCED_SECURITY_CHECKS]
+
 ROOT_URLCONF = "pychronia_game.urls"
 
 DATABASES = {"default": env.db_url("GAME_DATABASE_URL")}  # eg. "mysql://user:password@localhost/dbname"

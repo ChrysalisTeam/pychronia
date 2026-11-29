@@ -23,6 +23,14 @@ SESSION_COOKIE_DOMAIN = env.str("SESSION_COOKIE_DOMAIN", default=None)  # eg. ".
 # Django checks the Origin header of POST requests against these, in addition to the requested host
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[SITE_DOMAIN])
 
+# Both prod sites are HTTPS-only: redirect plain HTTP requests (set to false only if the web server already does it
+# and Django can't tell that requests are secure, which would otherwise cause a redirect loop)
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+
+# "SAMEORIGIN" (set in base.py) is deliberate: the django-cms editor and admin display pages in same-origin frames,
+# which "DENY" would break, so the prod_*.py modules add this to their SILENCED_SYSTEM_CHECKS
+PROD_SILENCED_SECURITY_CHECKS = ["security.W019"]
+
 if env.bool("BEHIND_TLS_PROXY", default=False):
     # only if a reverse proxy terminates HTTPS and forwards plain HTTP requests (with this header) to Django
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

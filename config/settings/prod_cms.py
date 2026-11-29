@@ -13,6 +13,8 @@ read_dotenv("cms")  # BEFORE importing _prod_base, which reads these values
 from config.settings.cms import *
 from config.settings._prod_base import *
 
+SILENCED_SYSTEM_CHECKS = [*globals().get("SILENCED_SYSTEM_CHECKS", []), *PROD_SILENCED_SECURITY_CHECKS]
+
 ROOT_URLCONF = "pychronia_cms.urls"
 
 DATABASES = {"default": env.db_url("CMS_DATABASE_URL")}  # eg. "mysql://user:password@localhost/dbname"
