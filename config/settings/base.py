@@ -57,6 +57,10 @@ FORCE_SCRIPT_NAME = None  # if not mounted at /
 # HTTPS-only cookies, since production is served over HTTPS (dev/test settings turn them off)
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+# Django's default ("same-origin") sends no Referer to other sites, which makes embedded YouTube players
+# fail with "Error 153" (they require the embedding page's origin); this still sends only the origin
+# cross-site, and nothing when downgrading to http.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # If behind a TLS-terminating reverse proxy, also set eg. SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # (only if the proxy always sets this header), or CSRF_TRUSTED_ORIGINS = ["https://mydomain.net"], else Django's
 # CSRF Origin checks reject POST requests. HSTS (SECURE_HSTS_SECONDS...) can be enabled here too.
