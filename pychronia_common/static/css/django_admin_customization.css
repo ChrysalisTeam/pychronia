@@ -2,3 +2,116 @@
 .djangocms_text_ckeditor-text textarea {
     min-height: 400px !important;
 }
+
+/*
+ * Dual-list widget ("filter_horizontal"): djangocms-admin-style 3.3.1 (last release, supports Django <= 5.0)
+ * styles the OLD Django markup (h2 titles, <a> chooseall/clearall, fixed 47.5% widths, icon-font arrows),
+ * which collides with the Django >= 5.1 markup (flex layout, title divs, <button> controls) and made the
+ * Choose/Remove buttons overlap. Restore Django's own look (selectors prefixed with "body" since this file loads BEFORE djangocms-admin.css); drop this block once djangocms-admin-style
+ * supports the new markup.
+ */
+body .selector {
+    display: flex;
+    width: 100%;
+    gap: 0 10px;
+}
+body .selector .selector-available,
+body .selector .selector-chosen {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+body .selector .selector-available-title,
+body .selector .selector-chosen-title {
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px 4px 0 0;
+    text-transform: none;
+}
+body .selector .selector-available select[multiple],
+body .selector .selector-chosen select[multiple] {
+    width: 100%;
+    height: 17.2em !important;
+    margin: 0 0 10px;
+}
+body .selector .selector-chosen--with-filtered select[multiple] {
+    height: 14em !important;
+    margin: 0;
+}
+body .selector .selector-filter input {
+    width: auto;
+    margin: 0;
+    flex-grow: 1;
+}
+body .selector ul.selector-chooser {
+    align-self: center;
+    width: 30px;
+    background-color: var(--selected-bg);
+    border-radius: 10px;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-17px);
+}
+body .selector .selector-add,
+body .selector .selector-remove {
+    display: block;
+    width: 24px !important;
+    min-width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0 !important;
+    font-size: 0 !important;
+    text-indent: -3000px;
+    overflow: hidden;
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    background-repeat: no-repeat;
+    background-size: 24px auto;
+    opacity: 0.55;
+}
+body .selector :enabled.selector-add,
+body .selector :enabled.selector-remove {
+    opacity: 1;
+}
+body .selector .selector-add {
+    background-image: url(../admin/img/selector-icons.svg) !important;
+    background-position: 0 -144px;
+}
+body .selector .selector-remove {
+    background-image: url(../admin/img/selector-icons.svg) !important;
+    background-position: 0 -96px;
+}
+body .selector .selector-add::before,
+body .selector .selector-remove::before {
+    content: none;
+}
+body .selector .selector-chooseall,
+body .selector .selector-clearall {
+    display: inline-block;
+    height: auto;
+    margin: 0 auto;
+    padding: 4px 5px;
+    font-size: inherit;
+    line-height: normal;
+    background-image: none;
+    background-color: var(--button-bg);
+    color: var(--button-fg);
+    border: none;
+    border-radius: 4px;
+    opacity: 0.55;
+}
+body .selector :enabled.selector-chooseall,
+body .selector :enabled.selector-clearall {
+    opacity: 1;
+}
+body .selector .selector-chooseall::before,
+body .selector .selector-clearall::before {
+    content: none;
+}
