@@ -29,7 +29,7 @@ See the "docs/" folder for more information on installing, contributing, license
 Chrysalis RPG Campaign
 ---------------------------
 
-A multi-styles roleplay-game campaign (texts in French only) can be found at http://chrysalis-game.com/
+A multi-styles roleplay-game campaign (texts in French only) can be found at https://chrysalis-games.diskover.me/
 The media and scenarios of this campaign are available in the `dedicated chrysalis repository <https://github.com/ChrysalisTeam/chrysalis>`_.
 
 

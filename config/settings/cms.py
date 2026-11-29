@@ -224,7 +224,7 @@ PARLER_LANGUAGES = {
 # raises ImproperlyConfigured if unset; only affects generated OG/canonical meta tags, not
 # routing/ALLOWED_HOSTS, so a static value is fine here regardless of environment.
 META_SITE_PROTOCOL = "https"
-META_SITE_DOMAIN = "chrysalis-game.com"
+META_SITE_DOMAIN = "chrysalis-games.diskover.me"
 
 ## CMSPLUGIN JPLAYER CONF ##
 JPLAYER_BASE_PATH = STATIC_URL + "libs/jquery-jplayer-2.3.0/"  # for Jplayer SWF object mainly

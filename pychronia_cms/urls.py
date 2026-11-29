@@ -23,7 +23,7 @@ Disallow: /media/
 Disallow: *.pdf
 Disallow: *.zip
 
-Sitemap: http://chrysalis-game.com/sitemap.xml
+Sitemap: https://chrysalis-games.diskover.me/sitemap.xml
 """
 
 
