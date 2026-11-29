@@ -115,3 +115,16 @@ body .selector .selector-chooseall::before,
 body .selector .selector-clearall::before {
     content: none;
 }
+
+/*
+ * Top-right object tools ("History", "View on site"): djangocms-admin-style pulls them up by -54px to sit in the
+ * old, taller header, so with Django's current breadcrumb bar they end up overlapped by it.
+ */
+body #content .object-tools {
+    margin-top: 0;
+}
+/* keep the stock offset inside the CMS modal windows, which have no breadcrumb bar */
+body .cms-admin-modal #content .object-tools,
+body.cms-admin-modal #content .object-tools {
+    margin-top: -7px;
+}
