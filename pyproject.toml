@@ -39,6 +39,10 @@ dependencies = [
     "pyparsing>=3.1.1",
     "django-environ>=0.12",  # reads the untracked .env file of dev/prod settings, see config/settings/
     "pymemcache>=4",  # memcached client of the CACHE_URL setting of prod (pymemcache://...), see config/settings/_prod_base.py
+    # both are configured unconditionally in config/settings/base.py, game.py and cms.py (so needed in PROD too);
+    # the toolbar is only shown to superusers, the profiler only acts in DEBUG mode
+    "django-debug-toolbar>=5",
+    "django-cprofile-middleware>=1.0.5",
 ]
 
 [project.scripts]
@@ -102,8 +106,6 @@ dev = [
     "pytest>=7.1.2",
     "pip-review",
     "logging_tree",
-    "django-cprofile-middleware>=1.0.5",
-    "django_debug_toolbar",
     # used to compile MetalRadiance SCSS sources, see pychronia_common/static/MetalRadiance/build.bat ;
     # pyscss==1.4.0 is abandoned and incompatible with Python 3.11+'s stricter "re" module, so it is
     # patched at runtime by scss_build.py before compiling

@@ -1531,6 +1531,8 @@ dependencies = [
     { name = "decorator" },
     { name = "django", version = "5.2.18", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "django", version = "6.1.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "django-cprofile-middleware" },
+    { name = "django-debug-toolbar" },
     { name = "django-environ" },
     { name = "django-filer" },
     { name = "django-sekizai" },
@@ -1590,8 +1592,6 @@ cms = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "django-cprofile-middleware" },
-    { name = "django-debug-toolbar" },
     { name = "logging-tree" },
     { name = "pip-review" },
     { name = "pyscss" },
@@ -1613,6 +1613,8 @@ requires-dist = [
     { name = "django-apptemplates", marker = "extra == 'cms'", specifier = "==1.4" },
     { name = "django-cms", marker = "extra == 'cms'", specifier = "==5.1.3" },
     { name = "django-cms-jplayer", marker = "extra == 'cms'", git = "https://github.com/pakal/django-cms-jplayer.git?rev=a4458ed2b271e47280cd307cdcc4a099f3b240cf" },
+    { name = "django-cprofile-middleware", specifier = ">=1.0.5" },
+    { name = "django-debug-toolbar", specifier = ">=5" },
     { name = "django-environ", specifier = ">=0.12" },
     { name = "django-filer", specifier = ">=3.0.3" },
     { name = "django-filer", marker = "extra == 'cms'", specifier = ">=3.6.0" },
@@ -1662,8 +1664,6 @@ provides-extras = ["cms"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "django-cprofile-middleware", specifier = ">=1.0.5" },
-    { name = "django-debug-toolbar" },
     { name = "logging-tree" },
     { name = "pip-review" },
     { name = "pyscss", specifier = "==1.4.0" },
