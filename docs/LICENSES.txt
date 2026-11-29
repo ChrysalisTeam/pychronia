@@ -7,7 +7,7 @@ Official repository: https://github.com/ChrysalisTeam/pychronia
 
 The code written for Pychronia is covered by the MIT license (see the LICENSE file at the root of the repository). This means that you may freely use/modify/redistribute it, even for commercial purposes.
 
-However, note that for commercial projects, you'll have to remove/replace dependencies whose license forbids such uses (the "Metal Radiance" web template and Fancybox 2, especially), or get appropriate licenses from their owners.
+However, note that for commercial projects, you'll have to remove/replace dependencies whose license forbids such uses (the "Metal Radiance" web template, Fancybox 2 and the "fail" sound of the runes game, especially), or get appropriate licenses from their owners.
 Items marked "<=== NON COMMERCIAL" forbid commercial use, and items marked "<=== COPYLEFT" are under a strong copyleft license (GPL) which may impose conditions on your own redistributions.
 We added below a quick summary of the licenses of third-party included modules, to help you assess the impacts of licensing for your own usage.
 
@@ -28,7 +28,11 @@ django-fileservers (vendor/fileservers)
     Attribution, no warranties (BSD style)
 
 templateaddons (vendor/templateaddons)
-    Template tags/helpers embedded in the repository, see the files in that folder for any specific license information
+    Modified copy of django-templateaddons (by Benoit Bryon), believed to be BSD style ; the files of that folder carry no license text, so check the upstream project
+
+3DNP 3D viewer (embedded in pychronia_game/templates/utilities/item_3d_viewer.html)
+    GNU General Public License, version 2 or later <=== COPYLEFT
+    (Copyright 2006 Thorsten Schlueter, modified by Pascal Chambon ; this code is NOT covered by the MIT license of the rest of the repository)
 
 
 
@@ -53,10 +57,10 @@ free-vintage-social-icons pack
     Freeware
 
 Black Chancery Font
-    Free for commercial use
+    Reported as free for commercial use (not documented in the bundled readme)
 
 Kingthings Calligraphica Font
-    Freeware
+    Reported as freeware (no terms in the bundled license file)
 
 Rothenburg Decorative Font
     Freeware
@@ -66,6 +70,10 @@ IM Fell English SC Font
 
 Augustus Font
     No license info
+
+Sound and image assets of the "enigma runes" games (pychronia_common/static/libs/enigma-runes-*)
+    fail-sound.mp3: Creative Commons Attribution Non-Commercial 4.0 (Orange Free Sounds) <=== NON COMMERCIAL
+    angels.mp3, chime.mp3, swap.mp3, victory.gif, gramophone.gif: No license info
 
 Open Sans Font
     Apache License 2.0
@@ -77,20 +85,20 @@ Font Awesome (pychronia_common/static/FontAwesome)
 
 Licenses of Javascript/CSS libraries
 ===============================================
-(Flash components were removed from the former list: Flash is dead, and only the "Jplayer.swf" file of jPlayer remains, unused by modern browsers)
+(Flash components were removed from the former list: Flash is dead. A few leftover .swf files remain in jPlayer, jquery-outside-events and test samples, unused by modern browsers)
 
 
 bootstrap-sass
     MIT License
 
-canvas-fireworks (currently unused)
+canvas-fireworks (currently unused ; bundles an old jquery 1.4.4)
     No license info
 
 jquery-color-picker
     Dual licensed under the MIT and GPL licenses.
 
-css3pie (only used for obsolete Internet Explorer versions)
-    Apache License 2.0
+css3pie (currently unused, its template reference is commented out)
+    Apache License 2.0 or GPL 2.0
 
 domslides
     Creative Commons Attribution 2.5
@@ -98,10 +106,10 @@ domslides
 Fancybox 2.0.5
     Creative Commons Attribution Non-Commercial 3.0 <=== NON COMMERCIAL
 
-fasw.transitions
+fasw.transitions (currently disabled in metalradiance_base.html)
     GNU General Public License, version 3 <=== COPYLEFT
 
-hammer.js 2.0.4
+hammer.js 2.0.4 (currently disabled in templates)
     MIT License
 
 jquery.imageMapResizer
@@ -116,8 +124,8 @@ jquery-jnotify
 jquery-jplayer 2.3.0
     MIT License
 
-jquery-marquee
-    No license information
+jquery-marquee 0.2.2
+    MIT License
 
 jquery-mmenu 5.4.3
     MIT License
@@ -126,19 +134,20 @@ jquery.panzoom.js
     MIT License
 
 jquery-storage
-    Attribution, no warranties (BSD style)
+    MIT License
 
-jquery-ui 1.10.0 (and an older 1.8.16, with jquery 1.6.2)
+jquery-ui 1.10.0 (the older bundled 1.8.16 with jquery 1.6.2 is unused)
     MIT License
 
 jquery-dropdownchecklist
     Dual licensed under the MIT OR GPL licenses
 
-jquery-markitup
+jquery-markitup (core)
     Dual licensed under the MIT and GPL licenses
 
-mediaelement (plugins sources only, currently unused)
-    MIT License
+markItUp reStructuredText set (libs/markitup/sets/rest)
+    GNU General Public License, version 3 or later <=== COPYLEFT
+    (Copyright 2011 Florent Gallaire ; its Silk icons by Mark James are under Creative Commons Attribution)
 
 P4WN
     Creative Commons Zero
@@ -146,8 +155,11 @@ P4WN
 jquery-qtip 1.0.0-rc3
     MIT License
 
-jquery-select2 3.3.0
+jquery-select2 3.3.0 (static copy unused, the one of the django_select2 package is used ; an extra copy sits in libs/select2_unneeded)
     Apache License 2.0 or GPL 2.0
+
+interactive_world_map (author "Filipe", 2014)
+    No license info
 
 jquery-easyaudioeffects 1.0.0
     MIT License
@@ -170,7 +182,7 @@ jquery-css3-finalize
 jquery-dropmenu
     MIT License
 
-jquery-doubletaptogo
+jquery-doubletaptogo (currently disabled in templates)
     MIT License
 
 jquery-globalstylesheet
@@ -188,11 +200,16 @@ jquery-pulsate (its script tag is currently commented out)
 jquery framework core 1.9.1
     MIT License
 
-jquery-disabler
+jquery-disabler (currently disabled in templates)
     Dual licensed under the MIT and GPL licenses
 
 jquery-migrate 1.1.0
     MIT License
 
-impress.js (media/slideshow_*/static/impressjs)
-    MIT License (see the package.json of that folder)
+
+Notes
+=====
+
+Some bundled libraries embed their own demo copies of older jquery versions (canvas-fireworks, easyaudioeffects, jquery-dropdownchecklist, jquery-outside-events), and jquery-outside-events also ships SyntaxHighlighter demo files (LGPL v3). They are only used by demo pages.
+The Stasis and Projection152 web templates, as well as the jquery-color-picker and jquery-globalstylesheet libraries, are only referenced by templates that no page currently extends.
+The "media/" folder (including the impress.js slideshows, MIT) is not tracked in git.
