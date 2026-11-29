@@ -1,53 +1,53 @@
 
-Pychronia "Leet RPG" Framework
+Pychronia / Chrysalis Game Framework
 ####################################
 
 
 Official repository: https://github.com/ChrysalisTeam/pychronia
 
-The code written for PyChronia is covered by the MIT license (see the LICENSE file at the root of the repository). This means that you may freely use/modify/redistribute it, even for commercial purposes.
+The code written for Pychronia is covered by the MIT license (see the LICENSE file at the root of the repository). This means that you may freely use/modify/redistribute it, even for commercial purposes.
 
-However, note that for commercial projects, you'll have to remove/replace dependencies whose license forbids such uses (some jquery libraries and web templates, especially), or get appropriate licenses from their owners.
+However, note that for commercial projects, you'll have to remove/replace dependencies whose license forbids such uses (the "Metal Radiance" web template and Fancybox 2, especially), or get appropriate licenses from their owners.
+Items marked "<=== NON COMMERCIAL" forbid commercial use, and items marked "<=== COPYLEFT" are under a strong copyleft license (GPL) which may impose conditions on your own redistributions.
 We added below a quick summary of the licenses of third-party included modules, to help you assess the impacts of licensing for your own usage.
 
-Other python packages, not embedded, are required to run that framework (see "pyproject.toml") ; refer to their respective websites for licensing information.
+Paths are relative to the root of the repository. Several of the bundled javascript libraries are old versions, kept for compatibility with the existing templates.
+
+Python packages which are not embedded are required to run that framework (see "pyproject.toml") ; refer to their respective websites for licensing information.
+Some of them (python-aiml, Django-Select2, django-zodb, cmsplugin-simple-gallery, django-cms-jplayer, django-request) are installed from git repositories/forks, see "[tool.uv.sources]" in "pyproject.toml".
 
 Nothing forces you to contribute back the bugfixes or features that you might add to the code, however we'd be very thankful if you gave back your own improvements to the community. ^^
 
 
 
-Licenses of included python modules
-======================================
+Licenses of included python modules (folder "vendor/")
+=========================================================
 
 
-Python-AIML
+django-fileservers (vendor/fileservers)
     Attribution, no warranties (BSD style)
 
-django-login-for-phpbb/sessionprofile
-    Attribution, no warranties (BSD style)
-
-userprofiles
-    Attribution, no warranties (BSD style)
-
-django-fileservers
-    Attribution, no warranties (BSD style)
+templateaddons (vendor/templateaddons)
+    Template tags/helpers embedded in the repository, see the files in that folder for any specific license information
 
 
 
 Licenses of website graphics and media
 =========================================
 
-"Metal Radiance" web template
-    Creative Commons Attribution Non-Commercial 2.0 <=== NON COMMERCIAL
 
-"Burned" web template
+"Metal Radiance" web template (pychronia_common/static/MetalRadiance)
+    Creative Commons Attribution Non-Commercial 2.0 <=== NON COMMERCIAL
+    (copyright Katherine Heang, Pascal Chambon and numerous asset contributors ; contact the authors for commercial use)
+
+"Burned" web template (pychronia_common/static/Burned)
     Creative Commons Attribution 2.5
 
-"Projection152" web template
-    Freeware
+"Projection152" web template (pychronia_common/static/Projection152)
+    Freeware, from TemplateMo.com (free for personal or business use)
 
-"Stasis" web template
-    GPL V2
+"Stasis" web template (pychronia_common/static/Stasis)
+    GPL V2 <=== COPYLEFT
 
 free-vintage-social-icons pack
     Freeware
@@ -61,57 +61,74 @@ Kingthings Calligraphica Font
 Rothenburg Decorative Font
     Freeware
 
+IM Fell English SC Font
+    SIL Open Font License 1.1
+
 Augustus Font
     No license info
 
 Open Sans Font
-    Licence Apache 2.0
+    Apache License 2.0
+
+Font Awesome (pychronia_common/static/FontAwesome)
+    Fonts: SIL Open Font License 1.1 ; CSS/LESS/SCSS: MIT License
 
 
 
-Licenses of Javascript/CSS/Flash libraries
+Licenses of Javascript/CSS libraries
 ===============================================
+(Flash components were removed from the former list: Flash is dead, and only the "Jplayer.swf" file of jPlayer remains, unused by modern browsers)
 
-canvas-fireworks
+
+bootstrap-sass
+    MIT License
+
+canvas-fireworks (currently unused)
     No license info
 
 jquery-color-picker
     Dual licensed under the MIT and GPL licenses.
 
-css3pie
-    Apache license
+css3pie (only used for obsolete Internet Explorer versions)
+    Apache License 2.0
 
 domslides
     Creative Commons Attribution 2.5
 
-Fancybox2
+Fancybox 2.0.5
     Creative Commons Attribution Non-Commercial 3.0 <=== NON COMMERCIAL
 
 fasw.transitions
-    GNU General Public License, version 3
+    GNU General Public License, version 3 <=== COPYLEFT
+
+hammer.js 2.0.4
+    MIT License
 
 jquery.imageMapResizer
-    MIT
+    MIT License
 
 plyr
-    MIT
+    MIT License
 
 jquery-jnotify
-    Apache License
+    Apache License 2.0
 
-jquery-jplayer
+jquery-jplayer 2.3.0
     MIT License
 
 jquery-marquee
     No license information
 
+jquery-mmenu 5.4.3
+    MIT License
+
 jquery.panzoom.js
-    MIT
+    MIT License
 
 jquery-storage
     Attribution, no warranties (BSD style)
 
-jquery-ui
+jquery-ui 1.10.0 (and an older 1.8.16, with jquery 1.6.2)
     MIT License
 
 jquery-dropdownchecklist
@@ -120,28 +137,19 @@ jquery-dropdownchecklist
 jquery-markitup
     Dual licensed under the MIT and GPL licenses
 
+mediaelement (plugins sources only, currently unused)
+    MIT License
+
 P4WN
     Creative Commons Zero
 
-jquery-qtip
-    Attribution, no warranties (BSD style)
+jquery-qtip 1.0.0-rc3
+    MIT License
 
-jquery-select2
+jquery-select2 3.3.0
     Apache License 2.0 or GPL 2.0
 
-AC_QuickTime.js
-    No warranties
-
-silverlight.js
-    Microsoft Public License (attribution, no warranties)
-
-JW WMV Player
-    Free for non-commercial use, no specific license info <=== NON COMMERCIAL
-
-"AllVideos" Plugin for Joomla! (used as example code)
-    GNU/GPL license
-
-NiftyPlayer 1.7
+jquery-easyaudioeffects 1.0.0
     MIT License
 
 jquery-zoomy
@@ -174,40 +182,17 @@ jquery-hcsticky
 jquery-mousewheel
     MIT License
 
-jquery-pulsate
+jquery-pulsate (its script tag is currently commented out)
     Dual licensed under the MIT and GPL licenses
 
-jquery framework core
-    MIT license
+jquery framework core 1.9.1
+    MIT License
 
 jquery-disabler
     Dual licensed under the MIT and GPL licenses
 
-jquery-migrate
+jquery-migrate 1.1.0
     MIT License
 
-multi-mp3-player
-    Creative Commons Attribution Share-Alike V3 or Mozilla Public License
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+impress.js (media/slideshow_*/static/impressjs)
+    MIT License (see the package.json of that folder)
