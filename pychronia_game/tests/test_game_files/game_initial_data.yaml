@@ -735,8 +735,6 @@ nightmare_captchas:
 
 gamemaster_manual:
 
-    version: 0.1
-
     pdf_prefix: |
 
         PDF prefix here

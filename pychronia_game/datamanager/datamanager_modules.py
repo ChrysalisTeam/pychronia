@@ -60,11 +60,7 @@ class GameMasterManual(BaseDataManager):
         strict = kwargs.get("strict", False)
         game_data = self.data
 
-        version = game_data["gamemaster_manual"]["version"]
-        assert 0 < version < 10
-
-        gamemaster_pdf = "auction_manual_v%.01f.pdf" % version
-        self._check_is_personal_file(username=self.master_login, filename=gamemaster_pdf)
+        self._check_is_personal_file(username=self.master_login, filename="auction_manual.pdf")
 
         for key in self.GAMEMASTER_ALL_MANUAL_PARTS:
             utilities.check_is_string(game_data["gamemaster_manual"][key])

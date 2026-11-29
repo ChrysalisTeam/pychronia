@@ -7029,7 +7029,7 @@ class TestHttpRequests(BaseGameTestCase):
             "http://example.com/evil.exe",
             "https://example.com/image.png",
             "personal_files/guy1/1252393230647.jpg",  # file of another player
-            "personal_files/master/auction_manual_v0.1.pdf",
+            "personal_files/master/auction_manual.pdf",
             "attachments/image1.png",  # other game file
             "/personal_files/guy2/1236637123369.jpg",
             game_file_url("personal_files/guy2/1236637123369.jpg"),
