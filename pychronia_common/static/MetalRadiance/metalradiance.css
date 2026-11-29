@@ -3599,12 +3599,14 @@ i.novelty_dot {
   #full_menu #main_menu .marble_menu_container .marble_menu ul.dropmenu > li li a,
   #full_menu #main_menu .marble_menu_container .marble_menu ul.dropmenu > li li span {
     color: #2b1a08;
-    text-shadow: 0 1px 0 rgba(255, 240, 200, 0.7);
+    text-shadow: 0 0 3px white, 0 0 5px white, 1px 1px 0 white, -1px -1px 0 white, 1px -1px 0 white,
+        -1px 1px 0 white;
     letter-spacing: 0.5px;
   }
   #full_menu #main_menu .marble_menu_container .marble_menu ul.dropmenu > li li span {
     color: rgba(60, 35, 10, 0.55) !important;
-    text-shadow: none !important;
+    text-shadow: 0 0 3px white, 0 0 5px white, 1px 1px 0 white, -1px -1px 0 white, 1px -1px 0 white,
+        -1px 1px 0 white !important;
   }
   #full_menu #main_menu .marble_menu_container .marble_menu ul.dropmenu > li li a.hover {
     color: #8E0D0D;
