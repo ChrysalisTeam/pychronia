@@ -5,6 +5,13 @@
     }
     margin: 10px auto;
     max-width: 100%;
+
+    // the jPlayer skin lays out its controls with fixed widths and absolute positions (~420px wide),
+    // so on narrow screens let the player scroll inside itself instead of widening the whole page
+    @include mobile-only {
+        box-sizing: border-box !important; // the border must fit inside the 100% max-width
+        overflow-x: auto;
+    }
 }
 
 .ui-dropdownchecklist-selector-wrapper {

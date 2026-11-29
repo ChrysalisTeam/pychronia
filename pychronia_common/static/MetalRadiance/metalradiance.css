@@ -910,6 +910,12 @@ div[class] p.admonition-title {
 .jp-audio * {
   box-sizing: content-box !important;
 }
+@media (max-width: 991px) {
+  .jp-audio {
+    box-sizing: border-box !important;
+    overflow-x: auto;
+  }
+}
 .ui-dropdownchecklist-selector-wrapper {
   min-height: 29px;
   border: 1px solid #aaa;
