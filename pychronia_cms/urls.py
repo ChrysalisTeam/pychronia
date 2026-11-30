@@ -27,9 +27,59 @@ Sitemap: https://chrysalis-games.diskover.me/sitemap.xml
 """
 
 
-class PerLanguageStoriesSitemap(StoriesSitemap):
+X_DEFAULT_LANGUAGE = "fr"
+
+
+class HreflangMixin:
+    """Adds <xhtml:link rel="alternate" hreflang=...> entries to the urls of a sitemap whose items
+    are ONE object per (translatable thing, language), with translated slugs (so Django's native
+    "i18n/alternates" support, which expects one object rendered in every language, can't be used).
+
+    Items are grouped by `group_key()`; the alternates of an item are the sitemap locations of all
+    the items of its group (itself included, as search engines require), so links are always
+    reciprocal, and only existing/public/included translations are ever referenced."""
+
+    def group_key(self, item):
+        raise NotImplementedError
+
+    def item_language(self, item):
+        raise NotImplementedError
+
+    def get_urls(self, page=1, site=None, protocol=None):
+        urls = super().get_urls(page=page, site=site, protocol=protocol)
+        # (the site is small, so a single sitemap page holds every url)
+        groups = {}
+        for url_info in urls:
+            item = url_info["item"]
+            groups.setdefault(self.group_key(item), {})[self.item_language(item)] = url_info["location"]
+        for url_info in urls:
+            translations = groups[self.group_key(url_info["item"])]
+            if len(translations) < 2:
+                continue  # untranslated, nothing to link
+            alternates = [{"lang_code": lang, "location": loc} for lang, loc in sorted(translations.items())]
+            if X_DEFAULT_LANGUAGE in translations:
+                alternates.append({"lang_code": "x-default", "location": translations[X_DEFAULT_LANGUAGE]})
+            url_info["alternates"] = alternates
+        return urls
+
+
+class HreflangPagesSitemap(HreflangMixin, ExtendedSitemap):
+    def group_key(self, page_url):
+        return page_url.page_id
+
+    def item_language(self, page_url):
+        return page_url.language
+
+
+class PerLanguageStoriesSitemap(HreflangMixin, StoriesSitemap):
     """StoriesSitemap.items() resolves each PostContent's url in the *request* language, so it
     listed every post twice in that language and none in the other; resolve it in its own."""
+
+    def group_key(self, postcontent):
+        return postcontent.post_id
+
+    def item_language(self, postcontent):
+        return postcontent.language
 
     def items(self):
         items = super().items()
@@ -39,7 +89,7 @@ class PerLanguageStoriesSitemap(StoriesSitemap):
 
 
 sitemaps = {
-    "cmspages": ExtendedSitemap,
+    "cmspages": HreflangPagesSitemap,
     #'tags': TagSitemap,
     "blog": PerLanguageStoriesSitemap,
     #'authors': AuthorSitemap,
