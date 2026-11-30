@@ -60,9 +60,8 @@ class RadioSpotsEditing(AbstractDataTableManagement):
             else:
                 self.logger.warning("Generating DUMMY mp3 link for voice=%r and text=%r", voice, text)
                 # sound_url = "http://dummy_test_url_%d.mp3" % int(time.time())
-                sound_url = (
-                    "http://localhost:8000/files/f26529e7/audio/radio_spots/personal_messages/A_intro_messages.mp3"
-                )
+                # same-origin url (no hardcoded host/port), so that the dummy sound works whatever the dev server port
+                sound_url = game_file_url("audio/radio_spots/personal_messages/A_intro_messages.mp3")
 
         else:
             tts = AcapelaClient(**config.ACAPELA_CLIENT_ARGS)
@@ -82,6 +81,8 @@ class RadioSpotsEditing(AbstractDataTableManagement):
 
         # we backup mp3 and text, for use in other game session
         try:
+            if not sound_url.startswith(("http://", "https://")):
+                raise requests.exceptions.HTTPError("dummy local sound, nothing to back up")
             _filename_base = datetime.now().strftime("%Y%m%d%H%M%S_") + slugify(text)[0:180]
             full_filename_base = os.path.join(GAME_RADIOSPOTS_BACKUPS_ABSPATH, _filename_base)
             r = requests.get(sound_url)

@@ -137,6 +137,10 @@
 
         {% if 1 %}
         window.onerror = function(msg, url, linenumber){
+             if (typeof msg !== "string") {
+                 // bubbling "error" CustomEvents (e.g. plyr media failures) aren't script errors, and are handled by the players themselves
+                 return;
+             }
              //alert("{0} ({1})".format(msg, url));
              //alert('Error message: '+msg+'\nURL: '+url+'\nLine Number: '+linenumber);
              $.jnotify('{{ _("Application error (please consider reporting that bug)")|escapejs }} - {0} - URL: {1}'.format(msg, url), "error", true);

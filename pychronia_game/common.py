@@ -280,6 +280,10 @@ def determine_asset_url(properties, absolute=True):
 
     if absolute and not utilities.is_absolute_url(file_url):
         file_url = config.SITE_DOMAIN + file_url  # important for most mediaplayers
+    elif not absolute and utilities.is_absolute_url(file_url) and checked_game_file_path(file_url):
+        # our own game file, stored with a (possibly stale: wrong port...) absolute url -> same-origin path
+        parsed = urlparse(file_url)
+        file_url = parsed.path + ("?" + parsed.query if parsed.query else "")
 
     return file_url
 
