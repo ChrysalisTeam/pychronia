@@ -1,3 +1,4 @@
+import logging
 import time
 from ZODB.POSException import ConflictError
 
@@ -177,6 +178,8 @@ def zodb_transaction(func, *args, **kwargs):
 
     Subtransactions are not supported with this decorator.
     """
+    from pymysql import Error as PyMySQLError  # base class, also covers bare "Already closed"
+
     for i in range(5):
         try:
             begin_transaction_with_autoreconnect()
@@ -190,4 +193,14 @@ def zodb_transaction(func, *args, **kwargs):
                 return res
         except ConflictError:
             time.sleep(0.5)
+        except PyMySQLError as e:
+            # Stale pooled RelStorage connection (server closed it, e.g. wait_timeout):
+            # its cleanup may raise a bare "Already closed" error. Abort and retry
+            # on a fresh connection, like for conflicts.
+            logging.getLogger(__name__).warning("Retrying transaction after MySQL connection error: %r", e)
+            try:
+                transaction.abort()
+            except Exception:
+                pass
+            time.sleep(0.2)
     raise AbnormalUsageError(_("Couldn't solve 'concurrent access' conflict on the resource"))
