@@ -330,7 +330,8 @@ def ajax_get_radio_playlist(request):
     dm = request.datamanager
 
     playlist = []
-    for audio_id in dm.get_all_next_audio_messages():
+    radio_is_on = dm.get_global_parameter("radio_is_on")  # switched by the "Turn Radio On/Off" admin buttons
+    for audio_id in dm.get_all_next_audio_messages() if radio_is_on else []:
         properties = dm.get_audio_message_properties(audio_id)
         fileurl = determine_asset_url(properties, absolute=False)  # same-origin url for the HTML5 player
         if fileurl:
