@@ -1,7 +1,6 @@
 """
 PROD settings of the game site; deployment-specific values come from the environment, or from the untracked
-".env.game" and ".env" files (see "_prod_base.py" and ".env.example"); Python-level overrides (eg. PASSWORDS_POOL,
-ACAPELA_CLIENT_ARGS) go in the untracked "config/settings/local_game.py".
+".env.game" and ".env" files (see "_prod_base.py" and ".env.example"); Python-level overrides (eg. PASSWORDS_POOL) go in the untracked "config/settings/local_game.py".
 """
 
 import importlib.util
@@ -28,6 +27,16 @@ GAME_ALLOW_ENFORCED_LOGIN = env.bool("GAME_ALLOW_ENFORCED_LOGIN", default=False)
 
 # list of words (eg. plant names) among which initial passwords of players are chosen
 PASSWORDS_POOL = env.list("PASSWORDS_POOL", default=None)
+
+# ACAPELA text-to-speech credentials, optional (TTS stays disabled without ACAPELA_LOGIN)
+if env.str("ACAPELA_LOGIN", default=None):
+    ACAPELA_CLIENT_ARGS = dict(
+        url=env.str("ACAPELA_URL", default="http://vaas.acapela-group.com/Services/Chrysalis/Synthesizer"),
+        login=env.str("ACAPELA_LOGIN"),
+        application=env.str("ACAPELA_APPLICATION"),
+        password=env.str("ACAPELA_PASSWORD"),
+        environment=env.str("ACAPELA_ENVIRONMENT", default="PYTHON_2.7_CROSS_PLATFORM"),
+    )
 
 
 def _for_demo_instance_only(fixture_script):
