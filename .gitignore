@@ -24,6 +24,7 @@ thumbs
 /static
 
 /.venv
+/tmp
 
 # machine-specific settings overrides (see config/settings/__init__.py)
 .env
