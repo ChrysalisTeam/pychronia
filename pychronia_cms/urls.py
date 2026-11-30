@@ -48,11 +48,13 @@ sitemaps = {
 urlpatterns = [
     re_path(r"^robots.txt$", lambda r: HttpResponse(ROBOTS_TEXT, content_type="text/plain")),
     re_path(r"^sitemap\.xml$", sitemap, {"sitemaps": sitemaps}),
-    re_path(r"^admin/", admin.site.urls),
     re_path(r"^i18n/", include("django.conf.urls.i18n")),  # to set language
 ]
 
 urlpatterns += i18n_patterns(
+    # the admin MUST be language-prefixed (django CMS toolbar/preview/edit URLs rely on it to render
+    # the right translation; unprefixed, the active language comes from cookie/Accept-Language instead)
+    re_path(r"^admin/", admin.site.urls),
     # (r'^accounts/', include('userprofiles.urls')), # one-step registration
     # not needed, CMS does it: (r'^weblog/', include(...)),
     # url(r'^comments/', include('django.contrib.comments.urls')), useless ATM ?

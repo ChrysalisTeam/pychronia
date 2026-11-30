@@ -115,7 +115,7 @@ REQUEST_ANONYMOUS_IP = True
 REQUEST_LOG_USER = False
 REQUEST_IGNORE_USERNAME = ("admin", "PKL")
 REQUEST_IGNORE_PATHS = (
-    r"^admin/",
+    r"^(fr|en)/admin/",  # admin lives under i18n_patterns
     r"^static/",
 )
 REQUEST_ONLY_ERRORS = False
