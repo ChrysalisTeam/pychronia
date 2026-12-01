@@ -109,10 +109,16 @@ def decode_game_activation_token(activation_token):
     return (game_instance_id, creator_login, creator_email or None, game_language, game_scenario)
 
 
-def _build_activation_url(**kwargs):
+def _build_activation_url(request=None, **kwargs):
+    """
+    Links sent by email use the configured SITE_DOMAIN, while links displayed to the person
+    currently browsing (when "request" is provided) use the host/port actually being served.
+    """
     token = compute_game_activation_token(**kwargs)
-    activation_link = config.SITE_DOMAIN + reverse(activate_instance) + "?" + urlencode(dict(token=token))
-    return activation_link
+    path = reverse(activate_instance) + "?" + urlencode(dict(token=token))
+    if request is not None:
+        return request.build_absolute_uri(path)
+    return config.SITE_DOMAIN + path
 
 
 # no authentication!
@@ -184,7 +190,14 @@ def create_instance(request):
                     "_debug_"
                 ):  # even if we haven't managed to send the activation email
                     information += " " + _("Debug Information: [%(activation_link)s].") % SDICT(
-                        activation_link=activation_link
+                        activation_link=_build_activation_url(
+                            request=request,
+                            game_instance_id=game_instance_id,
+                            creator_login=creator_login,
+                            creator_email=creator_email,
+                            game_language=game_language,
+                            game_scenario=game_scenario,
+                        )
                     )
         else:
             messages.add_message(request, messages.ERROR, _("Invalid game creation form submitted."))
@@ -386,6 +399,7 @@ def manage_instances(request):
         _activation_link = None
         if _meta["game_scenario"] in utilities.get_game_scenarios():  # else scenario was removed from settings
             _activation_link = _build_activation_url(
+                request=request,
                 game_instance_id=_meta["instance_id"],
                 creator_login=_meta["creator_login"],
                 creator_email=_meta["creator_email"],
