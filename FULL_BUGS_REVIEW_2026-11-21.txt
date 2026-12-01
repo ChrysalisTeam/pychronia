@@ -10,10 +10,13 @@ file:line, description, failure scenario, suggested fix.
 
 INDEX BY SEVERITY
 (C = code bugs, T = FR<->EN translation, D = code <-> scenario data.)
-Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 0 | MINOR 5 | TRIVIAL 5 (10 entries, several TRIVIAL ones group many small items)
+Totals (remaining, fixed entries removed): CRITICAL 0 | MAJOR 1 | MINOR 5 | TRIVIAL 5 (11 entries, several TRIVIAL ones group many small items)
 
 CRITICAL
   (none found)
+
+MAJOR
+  C16 Successful POST forms re-render the page instead of redirecting (no Post/Redirect/Get): F5 resends the data
 
 MINOR
   T6  Untranslated UI strings (chat "Loading...", chess white/black, 3D viewer, iframe fallback)
@@ -32,6 +35,37 @@ TRIVIAL
 ====================================================================================================
 CODE BUGS
 ====================================================================================================
+
+--- BUG C16: POST forms don't follow Post/Redirect/Get: after a successful action the page can't be refreshed (F5)
+Severity: MAJOR | Confidence: CONFIRMED (code path); reported from manual use of the game
+Where: pychronia_game/datamanager/abstract_game_view.py:688-709 (_process_html_request) and :725-729
+       (_setup_http_redirect_on_success); only used by datamanager/abstract_data_table_view.py and
+       views/auction_views.py (3 call sites in total), while ~22 modules define AbstractGameView-based views and
+       ~21 function views test request.method == "POST" (views/*.py, e.g. info_views.py public_webradio).
+Description: after a successful POST, _process_html_request() calls get_template_vars() and render()s the template
+  directly, in the response to the POST itself, unless the view explicitly called
+  _setup_http_redirect_on_success(url) (default _redirection_url is None). Almost no view does, so the browser
+  stays on the URL of a POST response. Messages and the submitted-form feedback (SubmittedGameForm) are rendered
+  in that same response.
+Failure scenario: a player sends a message, bids, buys an item or the GM toggles a setting; the page shows the
+  success message. Pressing F5 (or navigating back/forward) makes the browser ask to resend the form data, and
+  confirming it repeats the action: duplicate messages, repeated purchases/transfers, double toggles, or a
+  confusing "invalid/already done" error. Without confirming, the page can't be refreshed at all.
+Fix: apply Post/Redirect/Get generically, and then drop the per-view opt-in:
+  - in AbstractGameView._process_html_request(), when action_success is truthy (non-ajax POST), return
+    redirect(self._redirection_url or self.request.get_full_path()) (303 See Other) BEFORE get_template_vars();
+    the success/error messages already live in the user's message queue (user.add_message), so they survive the
+    redirect; check that get_notifications()/jnotify display them on the next GET, and keep action_failure results
+    rendered in place (form errors need the bound form), or stash the submitted form in the session if the GM wants
+    the failed case to also be refresh-safe.
+  - function views handling POST by hand (info_views.public_webradio, login/logout flows, meta_administration views,
+    admin_views/*) need the same "redirect on success" treatment (django.shortcuts.redirect to the same URL, or to a
+    result page).
+  - add a test helper/assertion in test_game.py: every successful POST of the view registry returns 302/303, and a
+    subsequent GET shows the success message once.
+  Beware: views whose success page displays data computed from the POST (e.g. public_webradio with the frequency,
+  password/activation results, generated links) need that data stored in the session/message queue, or a
+  dedicated result URL, before redirecting.
 
 ==============================================================================
 FR<->EN TRANSLATION ISSUES
