@@ -70,7 +70,7 @@
                 </div>
 
                 <div style="text-align: center; margin: 5px 0 15px;">
-                    <a id="id_{{ identifier|slugify }}_download_link" href="{{ form.file.value|default:'#' }}" {% if not form.file.value %}style="display: none;"{% endif %}>[{% trans "LINK" %}]</a>
+                    <a id="id_{{ identifier|slugify }}_download_link" target="_blank" {% if form.file.value %}href="{% game_file_url form.file.value %}"{% else %}href="#" style="display: none;"{% endif %}>[{% trans "LINK" %}]</a>
                 </div>
                 <input type="button" name="preview" value="{% trans "Generate Text to Speech" %}" onclick="generate_tts_sample('{{ identifier|escapejs }}'); return false;" />
                 <input type="submit" name="submit" value="{% trans "Save radio spot" %}"/>
