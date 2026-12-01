@@ -61,7 +61,8 @@ class RadioSpotsEditing(AbstractDataTableManagement):
                 self.logger.warning("Generating DUMMY mp3 link for voice=%r and text=%r", voice, text)
                 # sound_url = "http://dummy_test_url_%d.mp3" % int(time.time())
                 # same-origin url (no hardcoded host/port), so that the dummy sound works whatever the dev server port
-                sound_url = game_file_url("audio/radio_spots/personal_messages/A_intro_messages.mp3")
+                sound_file = "audio/radio_spots/personal_messages/A_intro_messages.mp3"
+                sound_url = game_file_url(sound_file)
 
         else:
             tts = AcapelaClient(**config.ACAPELA_CLIENT_ARGS)
@@ -77,7 +78,7 @@ class RadioSpotsEditing(AbstractDataTableManagement):
 
             self.logger.info("TTS generation successful: %r", res)
 
-            sound_url = res["sound_url"]
+            sound_url = sound_file = res["sound_url"]  # external url, accepted as such by the "file" field
 
         # we backup mp3 and text, for use in other game session
         try:
@@ -96,4 +97,5 @@ class RadioSpotsEditing(AbstractDataTableManagement):
 
         html_player = mediaplayers.build_proper_viewer(sound_url, autostart=True)
 
-        return dict(sound_url=sound_url, mediaplayer=html_player)
+        # "sound_file" is the value to store in the "file" field (game file relative path, or external url)
+        return dict(sound_url=sound_url, sound_file=sound_file, mediaplayer=html_player)

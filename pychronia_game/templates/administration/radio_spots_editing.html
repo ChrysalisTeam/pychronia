@@ -19,7 +19,7 @@
                    { _action_: "generate_tts_sample", text: text},
                    function(answer){
                        $('#id_'+target_id+'_sound_preview').html(answer.mediaplayer);
-                       $('#id_'+target_id+'_file').val(answer.sound_url);
+                       $('#id_'+target_id+'_file').val(answer.sound_file);
                        $('#id_'+target_id+'_download_link').attr('href', answer.sound_url).css("display", "inline");
                    },
                    'json'
